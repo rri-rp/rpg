@@ -1,105 +1,124 @@
 import {createBattle,legalTargets,perform,enemyTurn,actionCost} from './engine.mjs';
-const $=s=>document.querySelector(s);
-const layers={actors:$('#actors'),fx:$('#fx'),actions:$('#actions'),detail:$('#detail'),constructs:$('#constructs'),end:$('#end'),turn:$('#turn')};
-const marks={kika:[13,10],grit:[25,5],protocol:[38,12],striker1:[59,9],bulwark:[70,12],striker2:[82,5],mender:[93,13]};
-// Temporary display assets. Muse may replace these without changing engine.mjs.
-const heroArt={kika:'kika',grit:'grit',protocol:'protocol-support'};
+import {ROOT,ART,MARKS,HEIGHTS,FX,iconPath,fxPath,allAssets,unitArt,statusMarks} from './presentation.mjs';
+const $=s=>document.querySelector(s),stage=$('#stage'),actors=$('#actors'),fx=$('#fx');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let state,selected,busy,epoch=0;
-const wait=ms=>new Promise(r=>setTimeout(r,reduce.matches?Math.min(45,ms):ms));
-function node(el,cls,t){const n=document.createElement(el);if(cls)n.className=cls;if(t!=null)n.textContent=t;return n}
-function common(u){
- const b=u.id==='bulwark',m=u.id==='mender',w=b?1.27:m?.83:1;
- const svg=node('img','sprite');svg.alt='';
- const torso=b?'M17 54L28 40H72L83 54L73 101H27Z':m?'M22 56Q50 35 78 56L70 101Q50 108 30 101Z':'M25 49H75L68 100H32Z';
- const fill=m?'#759b91':b?'#7e7686':'#8b6650';
- const shape=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 170"><g stroke="#121a20" stroke-width="4" stroke-linejoin="round" transform="translate(${50-50*w} ${m?25:0}) scale(${w} ${m?.85:1})"><path fill="#32414e" d="M32 95h36v29l12 34H61l-12-32-10 32H21l6-33z"/><path fill="${fill}" d="M28 48l-17 12-4 37 15 8 12-40m39-17 16 12 4 37-15 8-11-40"/><path fill="${fill}" d="${torso}"/><path fill="#e6a564" d="M30 62h35l-4 8H33z"/><path fill="#3a4b59" d="M36 20h29l9 13-8 16H38l-11-12z"/><path fill="${m?'#c2ffdb':'#ffe1a9'}" d="M32 31h34l-5 7H36z"/><path fill="#c2b3a1" d="M39 74h22v16H39z"/><path stroke="#e5a969" d="M13 80l9 3m64-3-9 3"/></g></svg>`;
- svg.src='data:image/svg+xml,'+encodeURIComponent(shape);return svg;
+let state,selected=null,busy=false,epoch=0,speed=1;
+const wait=ms=>new Promise(r=>setTimeout(r,reduce.matches?Math.min(20,ms):ms/speed));
+const n=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x};
+const img=(src,cls='',alt='')=>{const x=n('img',cls);x.src=src;x.alt=alt;x.draggable=false;return x};
+const unit=id=>state.units.find(x=>x.id===id)||state.deployables.find(x=>x.id===id);
+const living=()=>state.units.filter(x=>x.hp>0);
+function unitNode(id){return Array.from(actors.children).find(x=>x.dataset.id===id)}
+function cap(t){$('#detail').textContent=t}
+function allowed(){return selected&&!busy?legalTargets(state,selected):[]}
+function actualAction(id){return unit(state.activeId)?.actions.find(a=>a.id===id)}
+function costLabel(a){const opts=legalTargets(state,a.id),costs=[...new Set(opts.map(id=>actionCost(state,a.id,id)))].sort((a,b)=>a-b),v=costs[0]??actionCost(state,a.id);return costs.length>1?v+'–'+costs.at(-1):v===0?'0':v}
+function addStatus(parent,u){const row=n('span','status-row');for(const [key,label] of statusMarks(u).slice(0,4)){const icon=img(fxPath(key),'status-icon',label);icon.title=label;row.append(icon)}parent.append(row)}
+function makeActor(u,targets){
+ const b=n('button','actor '+u.team+(state.activeId===u.id?' active':'')+(targets.includes(u.id)?' legal':'')+(!u.hp?' down':'')+(selected&&!targets.includes(u.id)?' illegal':''));
+ b.dataset.id=u.id;b.style.setProperty('--x',MARKS[u.id]+'%');b.style.setProperty('--height',HEIGHTS[u.id]/390*100+'dvh');b.setAttribute('aria-label',u.name+', '+u.hp+' of '+u.maxHp+' HP');b.addEventListener('click',()=>choose(u.id));
+ const info=n('span','unit-info'),hp=n('span','hp-num',String(u.hp)),bar=n('span','hpbar'),fill=n('i');fill.style.width=(100*u.hp/u.maxHp)+'%';bar.append(fill);info.append(hp,bar);addStatus(info,u);
+ b.append(info,img(unitArt(u),'sprite'),n('i','shadow'));
+ if(state.activeId===u.id||targets.includes(u.id)){b.append(img(ROOT+'ui/'+(targets.includes(u.id)?'target-ring':'active-ring')+'.svg','ground-ring'));b.append(n('span','unit-name',u.name))}
+ const persistent=n('span','persist');
+ if(u.status.protection)persistent.append(img(fxPath('damping-ring'),'persist-ring'));
+ if(u.status.borrow)persistent.append(img(fxPath('constriction-bands'),'persist-band'));
+ if(u.status.clinch)persistent.append(img(fxPath('grapple-lock'),'persist-lock'));
+ b.append(persistent);return b;
 }
-const units=()=>Array.isArray(state.units)?state.units:Object.values(state.units??{});
-const constructs=()=>Array.isArray(state.deployables)?state.deployables:Object.values(state.deployables??{});
-const find=id=>units().find(u=>u.id===id);
-const hp=u=>Math.max(0,u.hp??0);
-function targets(){return selected&&!busy?legalTargets(state,selected):[]}
+function droneNode(d,index,targets){
+ const owner=unit(d.targetId)||unit(d.ownerId),x=MARKS[owner.id]??34;
+ const b=n('button','drone '+(targets.includes(d.id)?'legal':''));
+ b.dataset.id=d.id;b.style.setProperty('--x',(x+(index%2?5:-5))+'%');b.style.setProperty('--lift',(index%2?42:47)+'%');
+ b.setAttribute('aria-label',d.name+', '+d.hp+' of '+d.maxHp+' HP');b.addEventListener('click',()=>choose(d.id));
+ b.append(img(fxPath(d.kind==='patch'?'heal-sparkle':d.kind==='guard'?'shield-pulse':'deploy-ring'),'drone-symbol'),n('span','drone-hp',d.hp+' HP'));return b;
+}
 function render(){
- const current=find(state.activeId), allowed=targets();
- layers.turn.textContent=state.outcome?'Match complete':`ROUND ${state.round} · ${current?.name??'Training'}`;
- layers.actors.replaceChildren();
- for(const u of units()){
-  const b=node('button',`actor ${u.team}${u.id===state.activeId?' active':''}${allowed.includes(u.id)?' legal':''}${!hp(u)?' down':''}`);
-  b.dataset.id=u.id;b.style.setProperty('--x',marks[u.id][0]+'%');b.style.setProperty('--y',marks[u.id][1]+'%');
-  b.setAttribute('aria-label',`${u.name}, ${hp(u)} of ${u.maxHp} HP`);b.addEventListener('click',()=>choose(u.id));
-  if(heroArt[u.id]){const img=node('img','sprite');img.src='./assets/'+heroArt[u.id]+'.webp';img.alt='';b.append(img)}else b.append(common(u));
-  const p=node('span','plate',u.name);const h=node('span','bars');const bar=node('i');bar.style.width=(100*hp(u)/u.maxHp)+'%';h.append(bar);p.append(h,node('span','',`${hp(u)}/${u.maxHp} HP`));
-  const status=Object.entries(u.status??{}).filter(([,v])=>v).map(([k])=>k.replace(/([A-Z])/g,' $1')).slice(0,2).join(' · ');
-  if(status)p.append(node('small','statuses',status));
-  b.append(p);layers.actors.append(b);
- }
- layers.constructs.replaceChildren();
- for(const d of constructs().filter(x=>hp(x)>0)){
-  const b=node('button',allowed.includes(d.id)?'legal':'',`${d.name??d.kind??d.type??'Deployable'} · ${hp(d)} HP`);
-  b.dataset.construct=d.id;b.addEventListener('click',()=>choose(d.id));layers.constructs.append(b);
- }
- const playing=current?.team==='hero'&&!state.outcome;const action=current?.actions?.find(a=>a.id===selected);
- layers.detail.textContent=action?`${action.description??action.name}${allowed.length?' · '+allowed.length+' valid target'+(allowed.length===1?'':'s'):''}`:playing?`${current.energy} / 10 ENERGY`:'';
- layers.actions.replaceChildren();
- if(playing&&current.actions.every(a=>!legalTargets(state,a.id).length)&&!busy){const b=node('button','','Continue turn');b.addEventListener('click',async()=>{const run=epoch;busy=true;render();const id=state.activeId;const r=perform(state,'pass');if(r.ok)await play(r.events,id,id,run);if(run===epoch){busy=false;render();if(r.ok)await cycle(run)}});layers.actions.append(b)}
- if(playing)for(const a of current.actions){
-  const b=node('button','',a.name);const availableCosts=[...new Set(legalTargets(state,a.id).map(id=>actionCost(state,a.id,id)))].sort((x,y)=>x-y);const cost=availableCosts[0]??actionCost(state,a.id);b.append(node('b','',availableCosts.length>1?cost+'–'+availableCosts.at(-1)+' EN':cost?cost+' EN':'FREE'));
-  b.setAttribute('aria-pressed',String(selected===a.id));b.disabled=busy||!legalTargets(state,a.id).length;
-  b.addEventListener('click',()=>{selected=selected===a.id?null:a.id;render()});layers.actions.append(b);
- }
- layers.end.hidden=!state.outcome;
- if(state.outcome){const again=node('button','','Play again');again.addEventListener('click',restart);layers.end.replaceChildren(node('strong','',String(state.outcome)),again)}
+ const current=unit(state.activeId),targets=allowed(),playing=current?.team==='hero'&&!state.outcome;
+ $('#turn').textContent=state.outcome?'MATCH COMPLETE':'ROUND '+state.round;
+ $('#ribbon').replaceChildren();for(const id of state.order){const u=unit(id);if(!u)continue;const b=n('span','chip '+u.team+(id===state.activeId?' active':'')+(state.done.includes(id)||!u.hp?' spent':''));b.style.backgroundImage='url("'+ROOT+'ui/turn-chip.svg")';b.title=u.name;b.setAttribute('aria-label',u.name+(id===state.activeId?', active':''));b.append(img(unitArt(u),'chip-art'),n('span','chip-label',u.name.split(' ')[0]));const mark=statusMarks(u).find(([k])=>k.startsWith('chevron'));if(mark)b.append(img(fxPath(mark[0]),'chip-status',mark[1]));$('#ribbon').append(b)}
+ actors.replaceChildren();for(const u of state.units)actors.append(makeActor(u,targets));for(const [i,d] of state.deployables.entries())if(d.hp)actors.append(droneNode(d,i,targets));
+ $('#constructs').replaceChildren();for(const d of state.deployables.filter(x=>x.hp)){const b=n('button','construct '+(targets.includes(d.id)?'legal':''));b.dataset.construct=d.id;b.append(img(fxPath(d.kind==='patch'?'heal-sparkle':d.kind==='guard'?'shield-pulse':'deploy-ring'),'construct-icon'),n('span','',d.name+' · '+d.hp));b.addEventListener('click',()=>choose(d.id));$('#constructs').append(b)}
+ $('#actor-name').textContent=current?.name||'Match complete';const action=actualAction(selected);
+ cap(action? action.name+' — '+action.description+(targets.length?' · choose highlighted target':''):playing?'Choose an action.':state.outcome?'':current?.name+' is acting.');
+ $('#actions').replaceChildren();$('#energy').replaceChildren();if(playing){
+ if(current.actions.every(a=>!legalTargets(state,a.id).length)&&!busy){const b=n('button','action pass','Continue');b.onclick=()=>commit('pass',current.id);$('#actions').append(b)}
+ else for(const a of current.actions){const b=n('button','action');b.dataset.action=a.id;b.append(img(iconPath(a.id),'action-icon'),n('span','cost',costLabel(a)));b.title=a.name+' · '+a.description;b.setAttribute('aria-label',a.name+', '+costLabel(a)+' energy');b.setAttribute('aria-pressed',String(selected===a.id));b.disabled=busy||!legalTargets(state,a.id).length;b.onclick=()=>{selected=selected===a.id?null:a.id;render()};$('#actions').append(b)}
+ const cost=selected?Math.min(current.energy,...legalTargets(state,selected).map(id=>actionCost(state,selected,id))):0;
+ for(let i=0;i<10;i++)$('#energy').append(n('i',i<current.energy?(selected&&i>=current.energy-cost?'spend':'filled'):''));
+ $('#energy').setAttribute('aria-label',current.energy+' out of 10 energy');
+ }else{for(let i=0;i<6;i++)$('#actions').append(n('span','action empty'))}
+ $('#end').hidden=!state.outcome;if(state.outcome){const b=n('button','','Play again');b.onclick=restart;$('#end').replaceChildren(n('strong','',state.outcome),b)}
 }
-function mark(id){const a=marks[id];return a?[a[0],67-a[1]]:[50,62]}
-function pose(id){return layers.actors.querySelector('[data-id="'+id+'"] .sprite')}
-function impact(id,t,from){
- const [x,y]=mark(id);const b=node('b','',t);b.style.left=x+'%';b.style.top=y+'%';layers.fx.append(b);
- if(from&&from!==id){const [ax,ay]=mark(from),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'line');for(const [k,v] of Object.entries({x1:ax+'%',y1:ay+'%',x2:x+'%',y2:y+'%',stroke:'#ffd56d','stroke-width':3,'stroke-dasharray':'9 4'}))line.setAttribute(k,v);svg.append(line);layers.fx.prepend(svg)}
- const s=pose(id);if(s&&!reduce.matches)s.animate([{translate:'-4px 0',filter:'brightness(1.7)'},{translate:'3px 0'},{translate:'0 0'}],{duration:220});
-}
-async function play(events,actor,target,run){
- const e=Array.isArray(events)?events:[];
- const action=e.find(v=>v.type==='action')?.actionId;
- const melee=e.some(v=>v.type==='approach');
- const sprint=action==='rush'||action==='pursuit';
- const s=pose(actor),t=pose(target);let dx=0,dy=0;
- if(melee&&s&&t&&!reduce.matches){
-  const a=s.getBoundingClientRect(),b=t.getBoundingClientRect();dx=(b.left-a.left)*.82;dy=(b.bottom-a.bottom)*.82;
-  const ms=sprint?205:155;
-  s.animate([{transform:'translate(0,0)'},{transform:`translate(${dx*.18}px,${dy*.18}px) rotate(${sprint?(dx>0?10:-10):0}deg)`,offset:.25},{transform:`translate(${dx}px,${dy}px)`}],{duration:ms,fill:'forwards',easing:'cubic-bezier(.42,0,.78,1)'});await wait(ms)
+function anchor(id,at='chest'){const el=unitNode(id),s=stage.getBoundingClientRect(),r=el?.querySelector('.sprite,.drone-symbol')?.getBoundingClientRect()||el?.getBoundingClientRect();if(!r)return {x:s.width/2,y:s.height*.55};return{x:r.left-s.left+r.width*(at==='palm'?.75:.5),y:r.top-s.top+r.height*(at==='feet'?.95:at==='head'?.1:.45)}}
+function sprite(key,p,size=82,cls=''){const el=img(fxPath(key),'fx-sprite '+cls);el.dataset.fx=key;el.style.cssText='left:'+p.x+'px;top:'+p.y+'px;width:'+size+'px;height:'+size+'px';fx.append(el);return el}
+async function burst(key,id,size=80,ms=190){const el=sprite(key,anchor(id),size);if(!reduce.matches)el.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.4)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.35},{opacity:0,transform:'translate(-50%,-50%) scale(1.2)'}],{duration:ms/speed,fill:'forwards'});await wait(ms);el.remove()}
+async function travel(key,from,to,ms=220){const a=anchor(from,'palm'),b=anchor(to),el=sprite(key,a,62);if(!reduce.matches)el.animate([{left:a.x+'px',top:a.y+'px',opacity:.65},{left:b.x+'px',top:b.y+'px',opacity:1}],{duration:ms/speed,fill:'forwards',easing:'ease-in'});await wait(ms);el.remove()}
+function pop(id,text,heal=false){const p=anchor(id),b=n('b','number'+(heal?' heal':''),String(text));b.style.left=p.x+'px';b.style.top=p.y+'px';fx.append(b);setTimeout(()=>b.remove(),reduce.matches?40:570/speed)}
+function paintHP(id,hp){const el=unitNode(id),u=unit(id);if(!el||!u)return;const num=el.querySelector('.hp-num,.drone-hp');if(num)num.textContent=el.classList.contains('drone')?hp+' HP':String(hp);const fill=el.querySelector('.hpbar i');if(fill)fill.style.width=(100*hp/u.maxHp)+'%'}
+async function field(key,ids,ms=260){const s=stage.getBoundingClientRect(),xx=ids.map(id=>anchor(id).x);if(!xx.length)return;const l=Math.min(...xx),r=Math.max(...xx),el=sprite(key,{x:(l+r)/2,y:s.height*.58},Math.max(90,r-l+65),'field');el.style.height=s.height*.44+'px';if(!reduce.matches)el.animate([{opacity:0,transform:'translate(-50%,-50%) scaleX(.1)'},{opacity:.7,transform:'translate(-50%,-50%) scaleX(1)',offset:.5},{opacity:0}],{duration:ms/speed,fill:'forwards'});await wait(ms);el.remove()}
+const snapshot=()=>Object.fromEntries([...state.units,...state.deployables].map(u=>[u.id,{hp:u.hp,status:structuredClone(u.status),team:u.team}]));
+async function play(events,before,run){
+ const command=events.find(e=>e.type==='action'),actor=command?.actorId,target=command?.targetId,action=command?.actionId;
+ const alive=()=>run===epoch;
+ if(!command&&events.some(e=>e.type==='pass')){cap('Action restricted — turn passes.');await wait(140);return}
+ if(!command)return;
+ const isHero=unit(actor)?.team==='hero';cap((unit(actor)?.name??'Unit')+' — '+(unit(actor)?.actions.find(a=>a.id===action)?.name??action));
+ // Status effects are drawn from action + authoritative before/after state;
+ // the current engine does not emit distinct per-status events.
+ const cast=async(key,to=target)=>{await burst('motion-swirl',actor,66,120);if(actor!==to)await travel(key,actor,to,185);await burst(key,to,95,220)};
+ if(['bias','inertia','borrow'].includes(action)){const key=action==='bias'?(unit(target)?.team===unit(actor)?.team?'chevron-light':'chevron-drag'):action==='inertia'?'damping-ring':'constriction-bands';await cast(key)}
+ if(!alive())return;
+ if(action==='current'||action==='open'){
+  const ids=living().filter(u=>action==='open'||u.team===unit(actor)?.team).map(u=>u.id);
+  await burst('motion-swirl',actor,75,150);await field(action==='open'?'open-field':'flow-wave',ids,350);
+  await Promise.all(ids.map(id=>burst(unit(id).team===unit(actor).team?'chevron-light':'chevron-drag',id,55,180)));
  }
- if(run!==epoch)return;
- const actionCue={pursuit:'PURSUIT',clinch:'CLINCH',overthrow:'THROWN',rush:'RUSH'};
- const beats=e.filter(v=>/^(impact|heal|intercept|deploy|pass)$/.test(v.type));
- if(actionCue[action]) impact(target,actionCue[action],null);
- if(!beats.length&&!actionCue[action])impact(target,'ACT',actor);
- for(const hit of beats){
-  if(run!==epoch)return;
-  if(actionCue[action]||layers.fx.childElementCount){await wait(95);if(run!==epoch)return;layers.fx.replaceChildren()}
-  const n=hit.amount??hit.value;
-  impact(hit.assignedTo??hit.targetId??target,hit.type==='heal'?(n?'+'+n:'HEAL'):n!=null?String(n):hit.type.toUpperCase(),melee?null:hit.actorId??actor);
+ if(['square','redline','brace','reinforce','intercept'].includes(action))await cast(action==='square'?'grapple-lock':action==='redline'?'open-field':action==='brace'?'damping-ring':'shield-pulse');
+ let moved=null;let lastImpact=null;
+ for(const event of events){
+  if(!alive())return;const e=event,id=e.targetId;
+  if(e.type==='approach'){
+   const el=unitNode(e.actorId),a=anchor(e.actorId,'feet'),b=anchor(id,'feet'),direction=b.x>a.x?1:-1,dx=b.x-a.x-direction*stage.clientWidth*.07,dy=b.y-a.y;
+   if(el&&!reduce.matches){
+    if(action==='rush'||action==='pursuit'){const streak=sprite('speed-lines',a,100);streak.animate([{left:a.x+'px',opacity:.9},{left:b.x+'px',opacity:0}],{duration:220/speed,fill:'forwards'});setTimeout(()=>streak.remove(),225/speed)}
+    el.classList.add('moving');const anim=el.animate([{translate:'0 0'},{translate:(dx*.42)+'px '+(dy*.42-4)+'px',offset:.5},{translate:dx+'px '+dy+'px'}],{duration:240/speed,fill:'forwards',easing:'cubic-bezier(.3,.1,.8,1)'});moved={el,dx,dy,anim};await wait(240);
+   }else await wait(90);
+  }else if(e.type==='projectile'){await travel('pulse-ripple',e.actorId,id,action==='impulse'?230:185)}
+  else if(e.type==='impact'){
+   const p=before[id],amount=e.amount??0;
+   if(p){p.hp=Math.max(0,p.hp-amount);paintHP(id,p.hp)}
+   if(before[id]?.status?.protection&&!unit(id)?.status?.protection)void burst('damping-ring',id,98,190);
+   pop(id,amount);const el=unitNode(id)?.querySelector('.sprite');if(el&&!reduce.matches)el.animate([{filter:'brightness(2)',translate:'5px 0'},{filter:'brightness(1)',translate:'0 0'}],{duration:180/speed});
+   await burst(action==='impulse'?'pulse-ripple':'impact-burst',id,action==='power'||action==='overthrow'?115:80,180);lastImpact=id;
+   if(action==='clinch')await burst('grapple-lock',id,98,175);
+  }else if(e.type==='heal'){const p=before[id],u=unit(id);if(p&&u){p.hp=Math.min(u.maxHp,p.hp+(e.amount??0));paintHP(id,p.hp)}if(e.amount)pop(id,'+'+e.amount,true);await burst('heal-sparkle',id,92,180)}
+  else if(e.type==='intercept'){await burst('shield-pulse',id,100,200)}
+  else if(e.type==='deploy'){await burst('deploy-ring',e.assignedTo??id,94,220);const d=unit(id);if(d&&!unitNode(id))actors.append(droneNode(d,state.deployables.indexOf(d),[]))}
+  else if(e.type==='retire'){const el=unitNode(id);if(el?.classList.contains('drone'))el.remove()}
+  else if(e.type==='return'&&moved){const {el,dx,dy,anim}=moved;anim.cancel();const retreat=el.animate([{translate:dx+'px '+dy+'px'},{translate:'0 0'}],{duration:200/speed,fill:'forwards',easing:'ease-out'});await wait(200);retreat.cancel();el.classList.remove('moving');moved=null}
+  else if(e.type==='ko'){unitNode(id)?.classList.add('down')}
  }
- await wait(160);if(run!==epoch)return;
- if(melee&&s&&!reduce.matches){s.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'translate(0,0)'}],{duration:140,fill:'forwards'});await wait(140)}
- if(run===epoch)layers.fx.replaceChildren();
+ if(moved){moved.anim.cancel();moved.el.classList.remove('moving')}
+ if(!events.some(e=>['impact','projectile','heal','deploy','intercept'].includes(e.type))&&!['bias','inertia','borrow','current','open','square','redline','brace','reinforce','intercept'].includes(action))await burst('motion-swirl',target,65,140);
+ if(run===epoch){await wait(80);fx.replaceChildren()}
 }
 async function cycle(run){
- while(run===epoch&&!state.outcome&&find(state.activeId)?.team==='enemy'){
-  busy=true;render();await wait(210);if(run!==epoch)return;
-  const id=state.activeId;const result=enemyTurn(state);let events=result?.events??[];
-  const to=events.find(e=>e.targetId)?.targetId;await play(events,id,to,run);
-  if(state.activeId===id&&!state.outcome)break;
+ while(run===epoch&&!state.outcome&&unit(state.activeId)?.team==='enemy'){
+  busy=true;render();await wait(110);if(run!==epoch)return;
+  const id=state.activeId,before=snapshot(),r=enemyTurn(state);await play(r.events,before,run);
+  if(!r.ok||state.activeId===id&&!state.outcome)break;
  }
  if(run===epoch){busy=false;render()}
 }
-async function choose(id){
- if(busy||!selected||!targets().includes(id))return;
- const action=selected,actor=state.activeId,run=epoch;busy=true;selected=null;render();
- const r=perform(state,action,id);
- if(r?.ok)await play(r.events,actor,id,run);
- if(run===epoch){busy=false;render();if(r?.ok)await cycle(run)}
+async function commit(action,id){
+ const run=epoch,before=snapshot();busy=true;selected=null;render();const r=perform(state,action,id);
+ if(r.ok)await play(r.events,before,run);
+ if(run===epoch){busy=false;render();if(r.ok)await cycle(run);else cap('Action unavailable. Choose another.')}
 }
-function restart(){epoch++;state=createBattle();selected=null;busy=false;layers.fx.replaceChildren();render();void cycle(epoch)}
-$('#reset').addEventListener('click',restart);restart();
+function choose(id){if(busy||!selected)return;if(!allowed().includes(id)){cap('Choose a highlighted target.');return}void commit(selected,id)}
+function restart(){epoch++;state=createBattle();selected=null;busy=false;fx.replaceChildren();render();void cycle(epoch)}
+$('#reset').onclick=restart;$('#speed').onclick=()=>{speed=speed===1?2:1;$('#speed').textContent=speed+'×'};stage.onclick=e=>{if(e.target===stage||e.target.closest('.scenery')){selected=null;render()}};
+async function preload(path){for(let i=0;i<2;i++){try{await new Promise((ok,no)=>{const i=new Image();i.onload=ok;i.onerror=no;i.src=path});return true}catch{}}return false}
+async function start(){let done=0,failed=0;await Promise.all(allAssets.map(async p=>{if(!await preload(p))failed++;done++;$('#load-fill').style.width=(100*done/allAssets.length)+'%';$('#load-text').textContent=done+' / '+allAssets.length+' assets'}));$('#loading').hidden=true;$('#app').setAttribute('aria-busy','false');restart();if(failed)cap(failed+' visual asset(s) unavailable — review mode.')}
+void start();
