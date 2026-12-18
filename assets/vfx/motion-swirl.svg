@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+<title id="title">Motion swirl</title>
+
+<g fill="none" stroke-linecap="round">
+<path d="M128 30 A98 98 0 1 1 42 176" stroke="#1FA8A0" stroke-width="26"/>
+<path d="M128 62 A66 66 0 1 1 70 168" stroke="#35B6E8" stroke-width="20"/>
+<path d="M128 94 A34 34 0 1 1 98 152" stroke="#C9C4E4" stroke-width="15"/>
+</g>
+<polygon points="18,150 66,168 34,204" fill="#F26B1D" stroke="#1E2A44" stroke-width="7" stroke-linejoin="round"/>
+<circle cx="128" cy="128" r="12" fill="#F5A623" stroke="#1E2A44" stroke-width="5"/>
+</svg>
