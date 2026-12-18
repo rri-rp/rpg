@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+<title id="title">Kika ability icon: Impulse</title>
+
+<rect x="6" y="6" width="116" height="116" rx="26" fill="#1E2A44"/>
+<rect x="6" y="6" width="116" height="116" rx="26" fill="none" stroke="#F6F1E7" stroke-width="5" opacity=".9"/>
+<path d="M14 34 Q64 12 114 34 L114 18 Q114 8 104 8 L24 8 Q14 8 14 18 Z" fill="#FFFFFF" opacity=".10"/>
+
+<g fill="none" stroke="#1FA8A0" stroke-width="8" stroke-linecap="round">
+<path d="M86 30 A42 42 0 0 1 104 64"/><path d="M78 44 A26 26 0 0 1 90 64"/>
+</g>
+<!-- palm -->
+<path d="M34 104 L34 62 Q34 50 44 52 L44 38 Q44 29 52 30 Q59 31 59 40 L59 34 Q59 25 67 26 Q74 27 74 36 L74 44 Q82 38 87 45 Q91 51 84 60 L72 76 Q66 104 52 104 Z"
+ fill="#F26B1D" stroke="#1E2A44" stroke-width="6" stroke-linejoin="round"/>
+<path d="M46 82 Q58 74 68 82" fill="none" stroke="#F6F1E7" stroke-width="6" stroke-linecap="round"/>
+<circle cx="100" cy="96" r="7" fill="#F5A623"/>
+</svg>

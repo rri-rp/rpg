@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+<title id="title">Damping ring</title>
+
+<circle cx="128" cy="128" r="92" fill="#C9C4E4" opacity=".28"/>
+<circle cx="128" cy="128" r="92" fill="none" stroke="#1FA8A0" stroke-width="24" stroke-dasharray="96 50" stroke-linecap="round"/>
+<circle cx="128" cy="128" r="58" fill="none" stroke="#35B6E8" stroke-width="14" opacity=".8"/>
+<g fill="#1E2A44">
+<polygon points="128,52 108,22 148,22"/><polygon points="128,204 108,234 148,234"/>
+<polygon points="52,128 22,108 22,148"/><polygon points="204,128 234,108 234,148"/>
+</g><circle cx="128" cy="128" r="16" fill="#F6F1E7" stroke="#1E2A44" stroke-width="6"/>
+</svg>

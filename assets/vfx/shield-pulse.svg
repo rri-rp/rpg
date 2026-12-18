@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+<title id="title">Shield pulse</title>
+
+<circle cx="128" cy="124" r="114" fill="none" stroke="#35B6E8" stroke-width="10" opacity=".55"/>
+<path d="M128 26 L206 56 V122 Q206 188 128 230 Q50 188 50 122 V56 Z" fill="#1FA8A0" opacity=".88" stroke="#1E2A44" stroke-width="9" stroke-linejoin="round"/>
+<path d="M128 48 L184 70 V120 Q184 170 128 204 Q72 170 72 120 V70 Z" fill="#35B6E8" opacity=".55"/>
+<path d="M128 48 V204 M72 88 Q128 108 184 88" fill="none" stroke="#F6F1E7" stroke-width="9" opacity=".85"/>
+<polygon points="196.0,22.0 204.5,43.5 226.0,52.0 204.5,60.5 196.0,82.0 187.5,60.5 166.0,52.0 187.5,43.5" fill="#F5A623" stroke="#1E2A44" stroke-width="5" stroke-linejoin="round"/>
+</svg>

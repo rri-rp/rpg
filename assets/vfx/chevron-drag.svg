@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+<title id="title">Chevron drag (debuff down)</title>
+<path d="M48 52 L128 104 L208 52" fill="none" stroke="#1FA8A0" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity="1.0"/><path d="M48 52 L128 104 L208 52" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/><path d="M48 110 L128 162 L208 110" fill="none" stroke="#1E2A44" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/><path d="M48 110 L128 162 L208 110" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0.6240000000000001"/><path d="M48 168 L128 220 L208 168" fill="none" stroke="#1FA8A0" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity="0.56"/><path d="M48 168 L128 220 L208 168" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0.44800000000000006"/>
+<g stroke="#35B6E8" stroke-width="9" stroke-linecap="round"><path d="M64 18 V52"/><path d="M128 10 V44"/><path d="M192 18 V52"/></g>
+</svg>
