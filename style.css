@@ -4,3 +4,88 @@ footer{position:absolute;bottom:0;left:0;right:0;z-index:9;padding:8px max(8px,e
 @media(max-height:350px) and (orientation:landscape){header{height:42px}.chip{height:33px}footer{min-height:71px;padding-top:4px}.action{height:48px;width:48px}#actions{min-height:48px}#caption{padding:3px 4px}.actor{bottom:28%}.unit-info{top:-23px}}
 @media(orientation:portrait){#app{height:100dvh}#stage{inset:12% 0 25%}.actor{height:calc(var(--height)*.47);width:13%;bottom:29%}.scenery img{object-fit:fill}header{grid-template-columns:1fr auto;grid-template-rows:30px auto;height:auto;background:#17273d}#ribbon{grid-column:1/-1;grid-row:2}.chip{width:12vw;height:44px}#turn{grid-column:1;grid-row:1}.header-controls{grid-column:2;grid-row:1}footer{grid-template-columns:1fr;display:flex;flex-direction:column;align-items:stretch;background:#0e1628;justify-content:center;min-height:24%;gap:5px}#caption{max-width:none}.action{width:15vw;height:15vw}#constructs{flex-direction:row;max-height:48px}.unit-info{min-width:26px;width:90%;top:-20px}.hpbar{height:5px}.hp-num{font-size:11px}.ground-ring{height:36px;bottom:-14px}.drone{width:36px}.drone-symbol{width:26px;height:26px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Visual-refinement candidate: one illustrated plate with independent sprites and runtime HUD. */
+body{display:flex;align-items:center;justify-content:center;min-height:100dvh;background:#090c16}
+#app{width:min(100vw,calc(100dvh * 2.162));height:min(100dvh,calc(100vw / 2.162));container-type:size;max-width:none;background:#171e31}
+#stage{inset:0;background:#171e31}
+.scenery img{object-fit:fill}
+.actor{bottom:20.3%;width:13%;height:var(--height)}
+.actor[data-id="kika"]{width:15%}
+.actor[data-id="grit"]{width:17%}
+.actor[data-id="protocol"]{width:13%}
+.actor[data-id="striker1"],.actor[data-id="striker2"]{width:10.8%}
+.actor[data-id="bulwark"]{width:19.5%}
+.actor[data-id="mender"]{width:9.4%}
+.actor.enemy .sprite{transform:scaleX(-1)}
+.actor.down.enemy .sprite{transform:scaleX(-1) rotate(8deg)}
+.actor.enemy .chip-art{transform:scaleX(-1)}
+.sprite{filter:none}
+.shadow{bottom:-1.4%;width:80%;height:3%;background:#21213e80;box-shadow:0 0 3px #111a2a33;transform:skewX(-22deg)}
+.unit-info{top:-5.8%;width:70%;max-width:none;min-width:36px}
+.hpbar{height:clamp(5px,.95cqh,8px);border:1px solid #101825;border-radius:2px}
+.hp-num{font-size:clamp(9px,2.2cqh,14px);line-height:1.15;position:absolute;top:-1.3em;left:50%;translate:-50% 0}
+.hpbar i{background:#3ad5c3}
+.enemy .hpbar i{background:#ff7147}
+.status-icon{width:clamp(11px,3.2cqh,19px);height:clamp(11px,3.2cqh,19px)}
+.ground-ring{height:12%;bottom:-5%;width:94%}
+.unit-name{font-size:clamp(9px,2.1cqh,13px);bottom:-4.3%;padding:1px 4px;background:#142033ec;border-radius:2px}
+.actor.illegal .sprite{filter:saturate(.65) brightness(.85)}
+header{height:12%;padding:1.2cqh 1.4cqw;grid-template-columns:1fr auto 1fr;background:linear-gradient(#111a29a8,transparent)}
+#turn{font-size:clamp(11px,3cqh,21px);font-style:italic;letter-spacing:.04em;text-transform:uppercase;background:#111e35e6;border-left:4px solid var(--orange);padding:3px 9px;width:max-content;clip-path:polygon(0 0,100% 0,92% 100%,0 100%)}
+#ribbon{gap:3px}
+.chip{width:clamp(30px,5.6cqw,64px);height:clamp(27px,9.5cqh,57px);border-radius:4px;border:1px solid #88a4bc;background:#142337!important;background-image:none!important;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);overflow:hidden}
+.chip.hero{border-color:#56c9bc}
+.chip.active{box-shadow:none;border-color:#ffb66f!important;background:#a64922!important;outline:2px solid #ff8f3b;outline-offset:-2px;transform:scale(1.06)}
+.chip-art{width:100%;height:245%;left:0;top:0;object-fit:cover;object-position:center top}
+.chip-label{display:none}
+.header-controls{gap:4px}
+.header-controls button{min-height:29px;background:#17243bdc;border:1px solid #6a8396;border-radius:3px;font-size:clamp(10px,2.4cqh,13px)}
+footer{min-height:0;height:auto;padding:0 1.5cqw 1cqh;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:1.2cqw;background:linear-gradient(transparent,#101b30d0 65%,#121c2e);align-items:end}
+#caption{align-self:end;max-width:100%;border:none;padding:4px 5px;background:#132036d9;border-left:2px solid var(--orange);border-radius:2px}
+#actor-name{font-size:clamp(10px,2.5cqh,15px);font-style:italic}
+#detail{font-size:clamp(10px,2.55cqh,13px);line-height:1.13;min-height:0;margin-top:2px;overflow-wrap:break-word}
+#actions{min-height:0;gap:clamp(4px,.7cqw,9px)}
+.action{width:clamp(44px,6.6cqw,74px);height:clamp(44px,6.6cqw,74px);min-width:44px;min-height:44px;border-radius:4px;border:1px solid #8299ac;background:linear-gradient(145deg,#233d52dd,#101c2de9);padding:3px;box-shadow:0 2px 2px #111a2880}
+.action[aria-pressed=true]{border-color:#ffb66f;outline:1px solid #ffb66f;box-shadow:0 0 8px #ff8b43}
+.action .cost{background:#111c2aeb;font-size:clamp(10px,2.6cqh,14px);border:0;right:2px;bottom:1px;padding:1px 3px;color:#fef7ea}
+.action:disabled{opacity:.48}
+.action-panel{gap:2px}
+.energy-row{display:flex;gap:6px;align-items:center}
+#energy-text{font-size:clamp(9px,2.3cqh,14px);white-space:nowrap;color:#ffdcba}
+#energy{gap:2px;min-height:6px}
+#energy i{height:clamp(5px,1.6cqh,9px);width:clamp(7px,1cqw,12px);border:0;background:#3f4a5c}
+#energy i.filled{background:var(--orange)}
+#constructs{align-self:end}
+.construct{font-size:clamp(9px,2.2cqh,12px);min-height:26px}
+@media(orientation:portrait){#app{height:min(100dvh,calc(100vw / 2.162));width:100vw}#stage{inset:0}header{display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto;height:12%}#ribbon{grid-column:2;grid-row:1}#turn{grid-column:1}.header-controls{grid-column:3;grid-row:1}footer{display:grid;grid-template-columns:1fr auto 1fr}.actor{height:var(--height)}.action{height:32px;width:32px;min-width:32px;min-height:32px}#caption{display:none}#constructs{display:none}.header-controls button{min-height:20px;font-size:8px}.chip{width:24px;height:24px}}
+
+/* Combat polish: art-first HUD; the shared engine resolves all effects. */
+.hp-num{display:none}
+.actor[data-id="grit"]{z-index:3}
+.actor[data-id="grit"].engaged,.actor.moving{z-index:5}
+.actor[data-id="grit"][data-pose="stance"]{width:21%}
+.actor[data-id="grit"][data-pose="punch"],.actor[data-id="grit"][data-pose="clinch"]{width:24%}
+.actor[data-id="grit"][data-pose="stance"] .sprite{height:91%}
+.actor[data-id="grit"][data-pose="clinch"] .sprite{height:90%}
+.actor[data-id="grit"] .shadow{width:60%}
+.engagement-label{position:absolute;bottom:-5%;left:50%;transform:translateX(-50%);font-size:clamp(8px,1.9cqh,12px);font-style:italic;letter-spacing:.06em;background:#18263ced;color:#ffd2a3;border-left:2px solid var(--orange);padding:2px 6px;z-index:6;pointer-events:none}
+.actor.active .engagement-label,.actor.legal .engagement-label{bottom:-9%}
+.chip{padding:0}
+.chip.legal{border:2px solid #fff;opacity:1}
+.sprite{transform-origin:bottom center;animation:idle-breathe 2.9s ease-in-out infinite}
+.actor:nth-child(2n) .sprite{animation-delay:-1.4s}
+.actor[data-id="grit"] .sprite,.actor[data-id="bulwark"] .sprite{animation-duration:3.5s}
+.actor[data-id="protocol"] .sprite,.actor[data-id="mender"] .sprite{animation-name:idle-robot;animation-duration:2.5s}
+.actor.moving .sprite,.actor.down .sprite{animation-play-state:paused}
+@keyframes idle-breathe{0%,100%{scale:1 1}50%{scale:1.007 1.013}}
+@keyframes idle-robot{0%,100%{translate:0 0}50%{translate:0 -2px}}
+.combat-cue{position:absolute;transform:translate(-50%,-50%) rotate(-5deg);font-weight:950;font-style:italic;color:#fff1da;white-space:nowrap;font-size:clamp(11px,3.3cqh,22px);padding:3px 9px;background:#182339e8;border-left:3px solid #f6883b;text-shadow:1px 1px #111;animation:cue-in .8s both}
+@keyframes cue-in{0%{opacity:0;scale:.6}15%,75%{opacity:1;scale:1}100%{opacity:0;translate:0 -12px}}
+@media(orientation:landscape){.action{width:clamp(44px,5.6cqw,66px);height:clamp(44px,5.6cqw,66px)}#caption{max-width:95%;background:#132036bd}footer{background:linear-gradient(transparent,#101b30bd 78%)}}
+.actor[data-id="grit"][data-pose="stance"]{width:18.7%}
+.actor[data-id="grit"][data-pose="punch"],.actor[data-id="grit"][data-pose="clinch"]{width:21.6%}
+.actor[data-id="grit"][data-pose="stance"] .sprite{height:86%}
+.actor[data-id="grit"][data-pose="clinch"] .sprite{height:86%}
+.actor[data-id="grit"]:not([data-pose="idle"]) .unit-info{top:7%;width:55%}
+.actor[data-id="grit"][data-pose="punch"] .unit-info{top:1%}
