@@ -5,10 +5,11 @@ export const ROOT='./assets/';
 export const ART={kika:'kika',grit:'grit',protocol:'protocol',striker1:'striker',striker2:'striker',bulwark:'bulwark',mender:'mender'};
 export const MARKS={kika:8.8,grit:23.6,protocol:37.5,striker1:55.8,striker2:65.5,bulwark:79.4,mender:93.6};
 export const HEIGHTS={kika:184,grit:217,protocol:176,striker1:140,striker2:140,bulwark:222,mender:143};
-export const FX=['impact-burst','motion-swirl','pulse-ripple','chevron-light','chevron-drag','damping-ring','constriction-bands','flow-wave','open-field','speed-lines','grapple-lock','shield-pulse','heal-sparkle','deploy-ring'];
+export const FX=['impact-burst','motion-swirl','pulse-ripple','chevron-light','chevron-drag','damping-ring','constriction-bands','flow-wave','open-field','speed-lines','grapple-lock','shield-pulse','heal-sparkle','deploy-ring','grit-taunt','grit-redline','grit-uppercut','grit-throw'];
 export const KIKA_ICONS={impulse:'impulse',bias:'bias',inertia:'inertia',borrow:'borrowed-motion',current:'current',open:'open-flow'};
 export const actionFallback={combination:'impact-burst',square:'grapple-lock',clinch:'grapple-lock',pursuit:'speed-lines',overthrow:'impact-burst',redline:'open-field',pulse:'pulse-ripple',disruptor:'constriction-bands',patch:'heal-sparkle',guard:'shield-pulse',service:'deploy-ring',override:'heal-sparkle',strike:'impact-burst',rush:'speed-lines',power:'impact-burst',bash:'impact-burst',brace:'damping-ring',intercept:'shield-pulse','mender-pulse':'pulse-ripple',repair:'heal-sparkle',reinforce:'shield-pulse'};
-export const iconPath=(id)=>KIKA_ICONS[id]?ROOT+'icons/kika-'+KIKA_ICONS[id]+'.svg':ROOT+'vfx/'+(actionFallback[id]||'impact-burst')+'.svg';
+const GRIT_ICONS=['combination','uppercut','square','clinch','pursuit','overthrow','redline'];
+export const iconPath=(id)=>GRIT_ICONS.includes(id)?ROOT+'icons/grit/'+id+'.svg':KIKA_ICONS[id]?ROOT+'icons/kika-'+KIKA_ICONS[id]+'.svg':ROOT+'vfx/'+(actionFallback[id]||'impact-burst')+'.svg';
 export const fxPath=k=>ROOT+'vfx/'+k+'.svg';
 const DEVELOPMENT_ART={kika:'kika',grit:'grit',protocol:'protocol-support'};
 export const sceneryPaths=hasReviewArt?[ROOT+'visual-refinement/facility.webp']:
@@ -20,6 +21,7 @@ export const allAssets=[
    ...['stance','punch','clinch'].map(p=>ROOT+'visual-refinement/grit-'+p+'.webp')
  ]:Object.values(DEVELOPMENT_ART).map(x=>ROOT+x+'.webp')),
  ROOT+'loading/loading-screen.svg',
+ ...GRIT_ICONS.map(iconPath),
  ...Object.values(KIKA_ICONS).map(x=>ROOT+'icons/kika-'+x+'.svg'),
  ...FX.map(fxPath),
  ...['active-ring','target-ring','turn-chip'].map(x=>ROOT+'ui/'+x+'.svg')
@@ -45,7 +47,8 @@ export function statusMarks(u){
  if(s.regen)a.push(['heal-sparkle','Regeneration']);
  if(s.controlWard)a.push(['shield-pulse','Control ward']);
  if(s.stun)a.push(['impact-burst','Stunned']);
- if(s.redline)a.push(['open-field','Redline']);
+ if(s.redline)a.push(['open-field','Redline: '+s.redline+' activations left']);
+ if(s.fatigue)a.push(['speed-lines','Fatigue: +2 EN this activation']);
  return a;
 }
 
@@ -53,7 +56,7 @@ export function statusMarks(u){
 export function engagement(state){
  const g=state.units.find(u=>u.id==='grit'),id=g?.status.pursuit||g?.status.commitment;
  const t=state.units.find(u=>u.id===id&&u.hp>0&&u.team!==g?.team);
- return g?.hp&&t?{target:t.id,restrained:t.status.clinch===g.id}:null;
+ return g?.hp&&t?{target:t.id,restrained:t.status.clinch===g.id,holding:g.status.commitment===t.id}:null;
 }
 export function visualPosition(state,id){
  const link=id==='grit'?engagement(state):null;
@@ -61,6 +64,10 @@ export function visualPosition(state,id){
 }
 export function gritPose(state){
  const link=engagement(state);
- return link?(link.restrained?'clinch':'stance'):'idle';
+ return link?(link.holding?'clinch':'stance'):'idle';
+}
+export function gritFollowUp(state){
+ const g=state.units.find(u=>u.id==='grit');
+ return {rhythm:g?.status.rhythm??0,target:g?.status.rhythmTarget,redline:g?.status.redline??0,fatigue:!!g?.status.fatigue};
 }
 export function poseArt(pose){return !hasReviewArt?ROOT+'grit.webp':ROOT+'visual-refinement/grit'+(pose==='idle'?'':'-'+pose)+'.webp'}
