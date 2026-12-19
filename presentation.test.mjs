@@ -12,12 +12,12 @@ test('Pursuit stays in target area and ends after next Grit action',()=>{
  assert.equal(perform(s,'combination','striker1').ok,true);
  assert.equal(engagement(s),null);assert.equal(visualPosition(s,'grit').x,MARKS.grit);
 });
-test('Clinch pose reflects actual restraint, then remains in stance until commitment ends',()=>{
+test('Clinch keeps physical hold through the follow-up after restriction is consumed',()=>{
  const [s,g]=fresh();
  assert.equal(perform(s,'clinch','striker1').ok,true);assert.equal(gritPose(s),'clinch');
  s.activeId='striker1';assert.deepEqual(legalTargets(s,'strike'),['grit']);
  assert.equal(perform(s,'strike','grit').ok,true);
- assert.equal(gritPose(s),'stance');assert.equal(engagement(s).target,'striker1');
+ assert.equal(gritPose(s),'clinch');assert.equal(engagement(s).restrained,false);assert.equal(engagement(s).target,'striker1');
  s.activeId='grit';assert.equal(perform(s,'overthrow','striker1').ok,true);
  assert.equal(gritPose(s),'idle');
 });

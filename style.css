@@ -89,3 +89,14 @@ footer{min-height:0;height:auto;padding:0 1.5cqw 1cqh;display:grid;grid-template
 .actor[data-id="grit"][data-pose="clinch"] .sprite{height:86%}
 .actor[data-id="grit"]:not([data-pose="idle"]) .unit-info{top:7%;width:55%}
 .actor[data-id="grit"][data-pose="punch"] .unit-info{top:1%}
+
+/* Grit: presentation-only comic cues; state is sourced from the combat engine. */
+#grit-rhythm:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;min-height:15px;padding:1px 5px;border-radius:3px;background:#132036ed;color:#ffddb5;font-size:clamp(10px,2.6cqh,13px);line-height:1.18}
+#grit-rhythm i{width:8px;height:8px;border:1px solid #9faeba;transform:rotate(45deg);margin:0 1px}
+#grit-rhythm i.filled{background:#ffc183;border-color:#ffc183}
+#grit-rhythm strong{margin-left:4px;color:#ffe0a2}.action.upgrade{border-color:#ffb079;box-shadow:0 0 8px #e86c38b0}
+.held-target .sprite{rotate:-5deg;transform-origin:50% 82%}
+.held-tag{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);padding:2px 4px;border-left:2px solid #ffc181;background:#18263ced;color:#ffe0b0;font-weight:800;font-size:clamp(9px,2.3cqh,12px);white-space:nowrap;pointer-events:none;z-index:6}
+.redline-active .sprite{filter:drop-shadow(0 0 6px #ea573d)}
+.chip.queue-delay{outline:2px solid #ff9f6b;outline-offset:-2px}
+@media(prefers-reduced-motion:reduce){.combat-cue,.sprite{animation:none}.combat-cue{opacity:1}}
