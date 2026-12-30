@@ -29,3 +29,11 @@ test('training victory and defeat are actual resolved outcomes without campaign 
  const winner=createEncounterBattle(trainingEncounter(['grit']));assert.equal(finish(winner),'victory');
  const loser=createEncounterBattle(trainingEncounter(['kika'],[{id:'striker1',archetype:'striker'},{id:'striker2',archetype:'striker'},{id:'striker3',archetype:'striker'},{id:'striker4',archetype:'striker'}]));assert.equal(finish(loser),'defeat');
 });
+
+test('all existing Common archetypes resolve with distinct IDs; preserve legacy L01',()=>{
+ for(const [archetype,hp,action] of [['striker',34,'strike'],['bulwark',55,'bash'],['mender',28,'mender-pulse']]){
+  const s=createEncounterBattle(trainingEncounter(['held-5'],[{id:archetype+'1',archetype}]));
+  const foe=s.units.find(u=>u.team==='enemy');assert.equal(foe.id,archetype+'1');assert.equal(foe.archetype,archetype);assert.equal(foe.hp,hp);assert.equal(foe.actions[0].id,action);
+ }
+ assert.deepEqual(createEncounterBattle(camp),createReviewBattle(DEFAULT_SQUAD));
+});
