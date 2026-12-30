@@ -1,2 +1,3 @@
-// The default checkout uses development assets. build.sh can opt into a local art pack.
+// Existing approved review art and candidate standing artwork are opt-in build assets.
 export const hasReviewArt = false;
+export const standingArt = [];

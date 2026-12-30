@@ -12,7 +12,8 @@ if [ -n "$pack" ]; then
   done
 fi
 mkdir -p dist/assets
-cp index.html style.css engine.mjs ui.mjs presentation.mjs review-art.mjs dist/
+rm -rf dist/assets/personnel
+cp index.html style.css engine.mjs combat-initiative.mjs rig.mjs ready-kits.mjs ui.mjs presentation.mjs review-art.mjs campaign.mjs shell.mjs shell.css personnel.mjs levels.mjs dist/
 cp -R assets/. dist/assets/
 rm -rf dist/assets/visual-refinement
 if [ -n "$pack" ]; then
@@ -22,3 +23,10 @@ if [ -n "$pack" ]; then
   done
   printf 'export const hasReviewArt = true;\n' > dist/review-art.mjs
 fi
+
+# Standalone private art assets are never required to run code-only tests.
+python3 - <<'ARTFLAGS'
+from pathlib import Path
+import json
+p=Path('dist/review-art.mjs'); s=p.read_text().splitlines(); s=[x for x in s if not x.startswith('export const standingArt')]; ids=['kika','grit','protocol','rig','rook','tensile','bastion','title']; available=[x for x in ids if (Path('dist/assets/personnel')/(x+'.webp')).is_file()]; p.write_text('\n'.join(s)+'\nexport const standingArt = '+json.dumps(available)+';\n')
+ARTFLAGS
