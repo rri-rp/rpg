@@ -1,0 +1,4 @@
+OUTLIERS development review R5
+source 98be1504f4334034c02062e0815c4d0675797d25
+issues #45 #23; 177/177 tests; four legacy replays unchanged
+training: 1v1 solo only; campaign: 30 levels visible, L01 only
