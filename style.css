@@ -140,3 +140,8 @@ footer{min-height:0;height:auto;padding:0 1.5cqw 1cqh;display:grid;grid-template
 
 /* A non-targetable deployable must never intercept a legal actor tap. */
 #actors .drone.non-target{pointer-events:none;}
+
+/* Demo v2 presentation: visible TRAINING marker in battle header (data-practice only). */
+#training-marker{position:absolute;left:1.4cqw;top:64%;z-index:9;pointer-events:none;padding:2px 7px;background:#9b542c;border:1px solid #ffc194;border-left:4px solid #f6883b;border-radius:3px;color:#fff3e2;font-size:clamp(10px,2.6cqh,14px);font-weight:900;letter-spacing:.14em}
+#training-marker[hidden]{display:none}
+.action-short{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

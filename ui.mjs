@@ -17,7 +17,7 @@ import {candidateDisabledReason,candidatePlan} from './candidate-review.mjs';
 import {developmentCandidateArt,ROOT,ART,MARKS,HEIGHTS,FX,iconPath,fxPath,allAssets,sceneryPaths,unitArt,statusMarks,visualPosition,gritPose,poseArt,engagement,gritFollowUp} from './presentation.mjs';
 const $=s=>document.querySelector(s),stage=$('#stage'),actors=$('#actors'),fx=$('#fx');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let state,selected=null,busy=false,epoch=0,speed=1,activeRun=null,resultAnnounced=false,primaryTarget=null,stagedTarget=null;
+let state,selected=null,busy=false,epoch=0,speed=1,activeRun=null,resultAnnounced=false,primaryTarget=null,stagedTarget=null,corePreview=null;
 const pendingWaits=new Map();
 const wait=ms=>new Promise(resolve=>{const id=setTimeout(()=>{pendingWaits.delete(id);resolve()},reduce.matches?Math.min(20,ms):ms/speed);pendingWaits.set(id,resolve)});
 function invalidateRun(){epoch++;for(const [id,resolve] of pendingWaits){clearTimeout(id);resolve()}pendingWaits.clear();for(const a of stage.getAnimations({subtree:true}))a.cancel();fx.replaceChildren();}
@@ -119,6 +119,7 @@ function showReadyStatus(row,u){
  row.setAttribute('aria-label',[...row.children].map(x=>x.title||x.textContent).join(', '));
 }
 const bar=n('div');bar.id='lab-bar';$('#app').append(bar);
+const trainingMarker=n('span','training-marker','TRAINING');trainingMarker.id='training-marker';trainingMarker.hidden=true;trainingMarker.setAttribute('aria-label','Training battle');document.querySelector('#app header').append(trainingMarker);
 function labControls(){
  bar.replaceChildren();
  if(!lab)return;
@@ -128,7 +129,7 @@ function labControls(){
  if(unit(state.activeId)?.team==='enemy')add('Step enemy',()=>commit());
  add('Undo',()=>{
   invalidateRun();lab.restore();state=lab.state;last=null;
-  selected=primaryTarget=stagedTarget=null;render();
+  selected=primaryTarget=stagedTarget=null;corePreview=null;render();
  },!lab.canRestore);
  add('Trace',()=>labReport(lab,last));
 }
@@ -136,11 +137,12 @@ function render(){
  labControls();
  const current=unit(state.activeId),targets=allowed(),playing=current?.team==='hero'&&!state.outcome;
  $('#turn').textContent=state.outcome?'MATCH COMPLETE':'ROUND '+state.round;
+ trainingMarker.hidden=!$('#app').hasAttribute('data-practice');
  $('#ribbon').replaceChildren();for(const id of state.order){const u=unit(id);if(!u)continue;const b=n('button','chip '+u.team+(id===state.activeId?' active':'')+(state.done.includes(id)||!u.hp?' spent':''));b.style.backgroundImage='url("'+ROOT+'ui/turn-chip.svg")';b.dataset.unit=u.id;b.title=u.name+' · '+u.hp+'/'+u.maxHp+' HP';b.setAttribute('aria-label',u.name+(id===state.activeId?', active':'')+', '+u.hp+' of '+u.maxHp+' HP');b.addEventListener('click',()=>choose(id));if(targets.includes(id))b.classList.add('legal');b.append(img(imageFor(u,'thumbnail'),'chip-art'),n('span','chip-label',u.id.startsWith('held-')?'T'+u.id.split('-')[1].padStart(2,'0'):u.team==='enemy'&&u.archetype?u.name.replace(/([A-Z])[a-z]+ /,'$1'):u.name.split(' ')[0]));const mark=statusMarks(u).find(([k])=>k.startsWith('chevron'));if(mark)b.append(img(fxPath(mark[0]),'chip-status',mark[1]));$('#ribbon').append(b)}
  actors.replaceChildren();for(const u of state.units)actors.append(makeActor(u,targets));for(const [i,d] of state.deployables.entries())if(d.hp)actors.append(droneNode(d,i,targets));
  $('#constructs').replaceChildren();for(const d of state.deployables.filter(x=>x.hp)){const b=n('button','construct '+(targets.includes(d.id)?'legal':''));b.dataset.construct=d.id;b.append(img(fxPath(constructFx(d)),'construct-icon'),n('span','',d.name+' · '+d.hp));b.addEventListener('click',()=>choose(d.id));$('#constructs').append(b)}
  $('#actor-name').textContent=current?.name||'Match complete';const action=actualAction(selected);
- cap(action? action.name+' — '+describe(action)+(rigForecast(state,action.id)?.primed?' · PRIMED':'')+(targets.length?(primaryTarget?' · choose a second target':' · choose target'):''):playing?(current.id==='grit'?'Rhythm '+(current.status.rhythm||0)+'/3'+(engagement(state)?' · Engaged with '+unit(engagement(state).target).name:' · Choose an action'):'Choose an action.'):state.outcome?'':current?.name+' is acting.');
+ cap(action? action.name+' — '+describe(action)+(rigForecast(state,action.id)?.primed?' · PRIMED':'')+(corePreview?' · preview — Confirm or Cancel':targets.length?(primaryTarget?' · choose a second target':' · choose target'):''):playing?(current.id==='grit'?'Rhythm '+(current.status.rhythm||0)+'/3'+(engagement(state)?' · Engaged with '+unit(engagement(state).target).name:' · Choose an action'):'Choose an action.'):state.outcome?'':current?.name+' is acting.');
  renderCandidatePreview();
  const rhythmRow=$('#grit-rhythm');rhythmRow.replaceChildren();rhythmRow.removeAttribute('aria-label');
  rhythmRow.hidden=!playing||!['grit','rook','tensile','bastion'].includes(current.id)&&!stagedTurn();let gritHud=gritFollowUp(state);
@@ -163,7 +165,7 @@ function render(){
  }
  $('#actions').replaceChildren();$('#energy').replaceChildren();if(playing){
  if(!stagedTurn()&&current.actions.every(a=>!legalTargets(state,a.id).length)&&!busy){const b=n('button','action pass','Continue');b.onclick=()=>commit('pass',current.id);$('#actions').append(b)}
- else for(const a of current.actions){const b=n('button','action');b.dataset.action=a.id;const upgrade=a.id==='combination'&&gritHud.rhythm===3&&legalTargets(state,a.id).includes(gritHud.target);const name=upgrade?'Uppercut vs '+unit(gritHud.target).name:a.name;b.classList.toggle('upgrade',upgrade);b.append(img(upgrade?iconPath('uppercut'):visuals.resolve(current.id,'icons',a.id).src,'action-icon'),n('span','cost',costLabel(a)));if(!['kika','grit','protocol','striker1','striker2','bulwark','mender'].includes(current.id))b.append(n('span','action-short',a.name));const reason=lab?lab.inspect(a.id).reason:stagedTurn()?candidateDisabledReason(state,a):'';b.title=name+' · '+describe(a)+(reason?' · '+reason:'');b.setAttribute('aria-label',name+', '+costLabel(a)+' energy'+(reason?', unavailable: '+reason:''));if(reason)b.dataset.reason=reason;b.setAttribute('aria-pressed',String(selected===a.id));b.disabled=busy||!legalTargets(state,a.id).length;b.onclick=()=>{primaryTarget=null;stagedTarget=null;selected=selected===a.id?null:a.id;render()};$('#actions').append(b)}
+ else for(const a of current.actions){const b=n('button','action');b.dataset.action=a.id;const upgrade=a.id==='combination'&&gritHud.rhythm===3&&legalTargets(state,a.id).includes(gritHud.target);const name=upgrade?'Uppercut vs '+unit(gritHud.target).name:a.name;b.classList.toggle('upgrade',upgrade);b.append(img(upgrade?iconPath('uppercut'):visuals.resolve(current.id,'icons',a.id).src,'action-icon'),n('span','cost',costLabel(a)));b.append(n('span','action-short',upgrade?'Uppercut':a.name));const reason=lab?lab.inspect(a.id).reason:stagedTurn()?candidateDisabledReason(state,a):'';b.title=name+' · '+describe(a)+(reason?' · '+reason:'');b.setAttribute('aria-label',name+', '+costLabel(a)+' energy'+(reason?', unavailable: '+reason:''));if(reason)b.dataset.reason=reason;b.setAttribute('aria-pressed',String(selected===a.id));b.disabled=busy||!legalTargets(state,a.id).length;b.onclick=()=>{primaryTarget=null;stagedTarget=null;corePreview=null;selected=selected===a.id?null:a.id;render()};$('#actions').append(b)}
  const cost=selected?Math.min(current.energy,...legalTargets(state,selected).map(id=>actionCost(state,selected,id))):0;
  for(let i=0;i<10;i++)$('#energy').append(n('i',i<current.energy?(selected&&i>=current.energy-cost?'spend':'filled'):''));
  $('#energy').setAttribute('aria-label',current.energy+' out of 10 energy');$('#energy-text').textContent=current.energy+' / 10 EN';
@@ -187,9 +189,36 @@ function renderCandidatePreview(){
   const pass=n('button','review-control','Pass');pass.onclick=()=>commit('pass',u.id);controls.append(pass);
  }
  if(canRetreat(state)){
-  const retreatButton=n('button','review-control','Retreat');retreatButton.onclick=()=>{if(window.confirm('Retreat and end this battle as a defeat?')){invalidateRun();const r=retreat(state,{confirm:true});if(r.ok){selected=null;stagedTarget=null;primaryTarget=null;busy=false;render();}}};controls.append(retreatButton);
+  const retreatButton=n('button','review-control','Retreat');retreatButton.onclick=()=>{if(window.confirm('Retreat and end this battle as a defeat?')){invalidateRun();const r=retreat(state,{confirm:true});if(r.ok){selected=null;stagedTarget=null;primaryTarget=null;corePreview=null;busy=false;render();}}};controls.append(retreatButton);
  }
- if(!stagedTurn()||!selected||!stagedTarget)return;
+ if(!stagedTurn()){
+  if(!corePreview||corePreview.action!==selected)return;
+  const preview=corePreview,action=actualAction(preview.action),target=unit(preview.primary),secondary=preview.secondary?unit(preview.secondary):null;
+  if(!action||!target){corePreview=null;return}
+  panel.hidden=false;panel.setAttribute('aria-label','Action preview');
+  const cost=actionCost(state,preview.action,preview.primary);
+  $('#candidate-preview-title').textContent=action.name+' · '+target.name+(secondary?' + '+secondary.name:'')+(cost!=null?' · '+cost+' EN':'');
+  const effect=describe(action);
+  if(effect&&effect!==action.name)lines.append(n('p','',effect));
+  if(action.d!=null)lines.append(n('p','','Base damage '+action.d+' (before shields, protection and other modifiers).'));
+  if(rigForecast(state,preview.action)?.primed)lines.append(n('p','','PRIMED module forecast applies.'));
+  lines.append(n('p','','Target: '+target.name+' · '+target.hp+'/'+target.maxHp+' HP'+(secondary?' · Second target: '+secondary.name+' · '+secondary.hp+'/'+secondary.maxHp+' HP':'')));
+  lines.append(n('p','','Nothing is spent or changed until you confirm.'));
+  const confirm=$('#candidate-confirm');confirm.hidden=false;
+  const legal=legalTargets(state,preview.action).includes(preview.primary)&&(!preview.secondary||legalSecondaryTargets(state,preview.action,preview.primary).includes(preview.secondary));
+  confirm.disabled=!legal||preview.committed===true;
+  if(!legal)lines.append(n('p','','This action is no longer available for that target.'));
+  confirm.onclick=()=>{
+   if(preview.committed||corePreview!==preview)return;
+   preview.committed=true;confirm.disabled=true;
+   const {action:a,primary:id,secondary:secondaryId}=preview;corePreview=null;
+   if(legalTargets(state,a).includes(id)&&(!secondaryId||legalSecondaryTargets(state,a,id).includes(secondaryId)))void commit(a,id,secondaryId);
+   else{primaryTarget=null;render();cap('Action unavailable. Choose another.')}
+  };
+  return;
+ }
+ panel.setAttribute('aria-label','Candidate target preview');
+ if(!selected||!stagedTarget)return;
  const actualPrimary=primaryTarget??stagedTarget,actualSecondary=primaryTarget?stagedTarget:undefined;
  const p=candidatePlan(state,selected,actualPrimary,actualSecondary);
  panel.hidden=false;
@@ -198,7 +227,7 @@ function renderCandidatePreview(){
  const confirm=$('#candidate-confirm');confirm.hidden=false;confirm.disabled=!p.legal;
  confirm.onclick=()=>{const id=actualPrimary,a=selected,secondary=actualSecondary;stagedTarget=null;if(id&&a&&candidatePlan(state,a,id,secondary).legal)void commit(a,id,secondary);else render()};
 }
-$('#candidate-cancel').onclick=()=>{stagedTarget=null;primaryTarget=null;render();$('#candidate-preview').hidden=true;$('#candidate-preview-lines').replaceChildren()};
+$('#candidate-cancel').onclick=()=>{stagedTarget=null;primaryTarget=null;corePreview=null;render();$('#candidate-preview').hidden=true;$('#candidate-preview-lines').replaceChildren()};
 function anchor(id,at='chest'){const el=unitNode(id),s=stage.getBoundingClientRect(),r=el?.querySelector('.sprite,.drone-symbol')?.getBoundingClientRect()||el?.getBoundingClientRect();if(!r)return {x:s.width/2,y:s.height*.55};const meta=unit(id)?.team==='hero'?visuals.record(id):null;
  const [x,y]=at==='head'?[.5,.1]:at==='feet'?meta?.pivot??[.5,.95]:at==='palm'?meta?.effect??[.25,.4]:meta?.contact??[.5,.45];
  return{x:r.left-s.left+r.width*(meta?.facing==='left'?1-x:x),y:r.top-s.top+r.height*y}}
@@ -340,7 +369,7 @@ async function cycle(run){
  if(run===epoch){busy=false;render()}
 }
 async function commit(action,id,secondaryId){
- const run=epoch,before=snapshot();busy=true;selected=null;primaryTarget=null;stagedTarget=null;render();
+ const run=epoch,before=snapshot();busy=true;selected=null;primaryTarget=null;stagedTarget=null;corePreview=null;render();
  let r;
  if(lab){
   const session=lab;
@@ -351,7 +380,7 @@ async function commit(action,id,secondaryId){
  if(r.ok)await play(r.events,before,run);
  if(run===epoch){busy=false;render();if(r.ok)await cycle(run);else cap('Action unavailable. Choose another.')}
 }
-function choose(id){if(busy)return;if(!selected){const u=unit(id);if(u){const marks=statusMarks(u).map(x=>x[1]);cap(u.name+' · '+u.hp+'/'+u.maxHp+' HP'+(u.maxShield!=null?' · '+(u.shield??0)+' SH':'')+(u.status.bastionShield?' · '+u.status.bastionShield.hp+' temp SH':'')+(u.energy!=null?' · '+u.energy+' EN':'')+(marks.length?' · '+marks.join(', '):''));}return;}if(!allowed().includes(id)){cap('Choose a highlighted target.');return}if(stagedTurn()){if(!primaryTarget&&legalSecondaryTargets(state,selected,id).length){primaryTarget=id;stagedTarget=null;}else stagedTarget=id;render();return}if(primaryTarget){void commit(selected,primaryTarget,id);return}if(legalSecondaryTargets(state,selected,id).length){primaryTarget=id;render();return}void commit(selected,id)}
+function choose(id){if(busy)return;if(!selected){const u=unit(id);if(u){const marks=statusMarks(u).map(x=>x[1]);cap(u.name+' · '+u.hp+'/'+u.maxHp+' HP'+(u.maxShield!=null?' · '+(u.shield??0)+' SH':'')+(u.status.bastionShield?' · '+u.status.bastionShield.hp+' temp SH':'')+(u.energy!=null?' · '+u.energy+' EN':'')+(marks.length?' · '+marks.join(', '):''));}return;}if(!allowed().includes(id)){cap('Choose a highlighted target.');return}if(stagedTurn()){if(!primaryTarget&&legalSecondaryTargets(state,selected,id).length){primaryTarget=id;stagedTarget=null;}else stagedTarget=id;render();return}if(primaryTarget){corePreview={action:selected,primary:primaryTarget,secondary:id,committed:false};render();return}if(legalSecondaryTargets(state,selected,id).length){primaryTarget=id;corePreview=null;render();return}corePreview={action:selected,primary:id,committed:false};render()}
 function restart(){if(activeRun)window.dispatchEvent(new Event('outliers:restart'))}
 window.addEventListener('outliers:launch',async event=>{
  const {spec,runId}=event.detail??{};let next,validated;
@@ -370,10 +399,10 @@ window.addEventListener('outliers:launch',async event=>{
  formation=formationFor(validated);
  if(validated.rules.practice){lab=createLab(validated);next=lab.state}
  $('#app').toggleAttribute('data-practice',validated.mode==='training');
- activeRun={spec:validated,runId};resultAnnounced=false;state=next;selected=null;primaryTarget=null;stagedTarget=null;busy=false;render();void cycle(epoch)
+ activeRun={spec:validated,runId};resultAnnounced=false;state=next;selected=null;primaryTarget=null;stagedTarget=null;corePreview=null;busy=false;render();void cycle(epoch)
 });
-window.addEventListener('outliers:leave',()=>{invalidateRun();$('#loading').hidden=true;lab=null;activeRun=null;busy=false;selected=null;primaryTarget=null;stagedTarget=null});
-$('#reset').onclick=restart;$('#speed').onclick=()=>{speed=speed===1?2:1;$('#speed').textContent=speed+'×'};stage.onclick=e=>{if(e.target===stage||e.target.closest('.scenery')){selected=null;primaryTarget=null;stagedTarget=null;render()}};
+window.addEventListener('outliers:leave',()=>{invalidateRun();$('#loading').hidden=true;lab=null;activeRun=null;busy=false;selected=null;primaryTarget=null;stagedTarget=null;corePreview=null;trainingMarker.hidden=true});
+$('#reset').onclick=restart;$('#speed').onclick=()=>{speed=speed===1?2:1;$('#speed').textContent=speed+'×'};stage.onclick=e=>{if(e.target===stage||e.target.closest('.scenery')){selected=null;primaryTarget=null;stagedTarget=null;corePreview=null;render()}};
 $('#loading').hidden=true;
 $('#app').setAttribute('aria-busy','false');
 initShell();
