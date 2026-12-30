@@ -1,8 +1,10 @@
+import {driveEnemyCycle,activation} from './enemy-cycle.mjs';
+import {revision} from './revision.mjs';
 import {formationFor} from './formation.mjs';
-import {visuals} from './visual-pack.mjs';
+import {visuals,personnelAnchor} from './visual-pack.mjs';
 import {createLab} from './ability-lab.mjs';
 import {labReport} from './lab-controls.mjs';
-let formation,lab,last;
+let formation,lab,last,combatFault=null;
 const position=(state,id)=>formation.body(state,id);
 function imageFor(u,surface){
  if(u.team==='hero')return visuals.resolve(u.id,surface).src;
@@ -168,6 +170,14 @@ function render(){
  for(let i=0;i<10;i++)$('#energy').append(n('i',i<current.energy?(selected&&i>=current.energy-cost?'spend':'filled'):''));
  $('#energy').setAttribute('aria-label',current.energy+' out of 10 energy');$('#energy-text').textContent=current.energy+' / 10 EN';
  }else{$('#energy-text').textContent='';for(let i=0;i<6;i++)$('#actions').append(n('span','action empty'))}
+ if(combatFault&&!state.outcome){
+  const {phase,before,committed}=combatFault;
+  cap('Combat paused · '+phase+' · R'+before.round+' / '+(before.id??'—')+' / activation '+before.turn+'. '+(committed?'Action saved.':'No action committed.'));
+  $('#actions').replaceChildren();$('#candidate-controls').replaceChildren();
+  const resume=n('button','review-control',committed?'Resume battle':'Retry turn');resume.onclick=()=>{if(busy)return;combatFault=null;busy=false;render();void cycle(epoch)};$('#candidate-controls').append(resume);
+  const details=n('button','review-control','Diagnostic');details.onclick=()=>cap('Revision '+revision.slice(0,8)+' · '+phase+' · '+combatFault.error+' · Last event: '+(combatFault.lastEvent??'none'));$('#candidate-controls').append(details);
+  $('#candidate-preview').hidden=true;
+ }
  $('#end').hidden=!state.outcome;if(state.outcome){
   if(!resultAnnounced&&activeRun){resultAnnounced=true;const {spec,runId}=activeRun;window.dispatchEvent(new CustomEvent('outliers:level-result',{detail:{runId,mode:spec.mode,levelId:spec.levelId,outcome:state.outcome,koHeroIds:state.units.filter(u=>u.team==='hero'&&!u.hp).map(u=>u.id)}}))}
   const b=n('button','',activeRun?.spec.mode==='training'?'Repeat practice':'Replay level');b.onclick=restart;const menu=n('button','',activeRun?.spec.mode==='training'?'Training setup':'Campaign');menu.onclick=()=>$('#menu-back').click();$('#end').replaceChildren(n('strong','',state.outcome),b,menu)
@@ -199,7 +209,7 @@ function renderCandidatePreview(){
  confirm.onclick=()=>{const id=actualPrimary,a=selected,secondary=actualSecondary;stagedTarget=null;if(id&&a&&candidatePlan(state,a,id,secondary).legal)void commit(a,id,secondary);else render()};
 }
 $('#candidate-cancel').onclick=()=>{stagedTarget=null;primaryTarget=null;render();$('#candidate-preview').hidden=true;$('#candidate-preview-lines').replaceChildren()};
-function anchor(id,at='chest'){const el=unitNode(id),s=stage.getBoundingClientRect(),r=el?.querySelector('.sprite,.drone-symbol')?.getBoundingClientRect()||el?.getBoundingClientRect();if(!r)return {x:s.width/2,y:s.height*.55};const meta=unit(id)?.team==='hero'?visuals.record(id):null;
+function anchor(id,at='chest'){const el=unitNode(id),s=stage.getBoundingClientRect(),r=el?.querySelector('.sprite,.drone-symbol')?.getBoundingClientRect()||el?.getBoundingClientRect();if(!r)return {x:s.width/2,y:s.height*.55};const meta=personnelAnchor(visuals,state.units,id);
  const [x,y]=at==='head'?[.5,.1]:at==='feet'?meta?.pivot??[.5,.95]:at==='palm'?meta?.effect??[.25,.4]:meta?.contact??[.5,.45];
  return{x:r.left-s.left+r.width*(meta?.facing==='left'?1-x:x),y:r.top-s.top+r.height*y}}
 function sprite(key,p,size=82,cls=''){const el=img(fxPath(key),'fx-sprite '+cls);el.dataset.fx=key;el.style.cssText='left:'+p.x+'px;top:'+p.y+'px;width:'+size+'px;height:'+size+'px';fx.append(el);return el}
@@ -331,16 +341,23 @@ async function play(events,before,run){
  if(!events.some(e=>['impact','projectile','heal','deploy','intercept'].includes(e.type))&&!['bias','inertia','borrow','current','open','square','redline','brace','reinforce','intercept'].includes(action))await burst('motion-swirl',target,65,140);
  if(run===epoch){await wait(150);if(!alive())return;for(const e of fx.children)if(!e.classList.contains("combat-cue")&&!e.classList.contains("number"))e.remove()}
 }
+function reportCombatFault(fault){
+ combatFault=fault;
+ console.error('OUTLIERS combat diagnostic',JSON.stringify({revision,...fault}));
+ // Dispose interrupted visual waits/animations; the committed engine state stays intact.
+ invalidateRun();busy=false;selected=primaryTarget=stagedTarget=null;
+ render();
+}
 async function cycle(run){
- while(!lab&&run===epoch&&!state.outcome&&unit(state.activeId)?.team==='enemy'){
-  busy=true;render();await wait(110);if(run!==epoch)return;
-  const id=state.activeId,before=snapshot(),r=enemyTurn(state);await play(r.events,before,run);
-  if(!r.ok||state.activeId===id&&!state.outcome)break;
- }
- if(run===epoch){busy=false;render()}
+ if(lab||combatFault||run!==epoch)return;
+ const alive=()=>run===epoch;
+ await driveEnemyCycle({current:()=>state,alive,prepare:()=>{busy=true;render()},wait,snapshot,
+  turn:enemyTurn,accept:next=>{state=next},play:(events,before)=>play(events,before,run),report:reportCombatFault});
+ if(alive()){busy=false;render()}
 }
 async function commit(action,id,secondaryId){
- const run=epoch,before=snapshot();busy=true;selected=null;primaryTarget=null;stagedTarget=null;render();
+ if(busy||combatFault)return;
+ const run=epoch,before=snapshot(),prior=activation(state);busy=true;selected=null;primaryTarget=null;stagedTarget=null;render();
  let r;
  if(lab){
   const session=lab;
@@ -348,17 +365,23 @@ async function commit(action,id,secondaryId){
   if(run!==epoch)return;
   state=session.state;last=r;
  }else r=perform(state,action,id,secondaryId);
- if(r.ok)await play(r.events,before,run);
+ if(r.ok)try{await play(r.events,before,run)}catch(error){
+  if(run===epoch){
+   if(lab){invalidateRun();busy=false;render();cap('Animation interrupted. Action recorded; use Undo or continue.');}
+   else reportCombatFault({phase:'playback',before:prior,after:activation(state),committed:true,lastEvent:state.events?.at(-1)?.type??null,error:String(error?.message??error)});
+  }
+  return;
+ }
  if(run===epoch){busy=false;render();if(r.ok)await cycle(run);else cap('Action unavailable. Choose another.')}
 }
-function choose(id){if(busy)return;if(!selected){const u=unit(id);if(u){const marks=statusMarks(u).map(x=>x[1]);cap(u.name+' · '+u.hp+'/'+u.maxHp+' HP'+(u.maxShield!=null?' · '+(u.shield??0)+' SH':'')+(u.status.bastionShield?' · '+u.status.bastionShield.hp+' temp SH':'')+(u.energy!=null?' · '+u.energy+' EN':'')+(marks.length?' · '+marks.join(', '):''));}return;}if(!allowed().includes(id)){cap('Choose a highlighted target.');return}if(stagedTurn()){if(!primaryTarget&&legalSecondaryTargets(state,selected,id).length){primaryTarget=id;stagedTarget=null;}else stagedTarget=id;render();return}if(primaryTarget){void commit(selected,primaryTarget,id);return}if(legalSecondaryTargets(state,selected,id).length){primaryTarget=id;render();return}void commit(selected,id)}
+function choose(id){if(busy||combatFault)return;if(!selected){const u=unit(id);if(u){const marks=statusMarks(u).map(x=>x[1]);cap(u.name+' · '+u.hp+'/'+u.maxHp+' HP'+(u.maxShield!=null?' · '+(u.shield??0)+' SH':'')+(u.status.bastionShield?' · '+u.status.bastionShield.hp+' temp SH':'')+(u.energy!=null?' · '+u.energy+' EN':'')+(marks.length?' · '+marks.join(', '):''));}return;}if(!allowed().includes(id)){cap('Choose a highlighted target.');return}if(stagedTurn()){if(!primaryTarget&&legalSecondaryTargets(state,selected,id).length){primaryTarget=id;stagedTarget=null;}else stagedTarget=id;render();return}if(primaryTarget){void commit(selected,primaryTarget,id);return}if(legalSecondaryTargets(state,selected,id).length){primaryTarget=id;render();return}void commit(selected,id)}
 function restart(){if(activeRun)window.dispatchEvent(new Event('outliers:restart'))}
 window.addEventListener('outliers:launch',async event=>{
  const {spec,runId}=event.detail??{};let next,validated;
  try{validated=validateEncounter(spec);if(!Number.isInteger(runId)||runId<1)return;next=createEncounterBattle(validated)}catch(e){console.warn(e.message);return}
  invalidateRun();
  const ticket=epoch;
- busy=true;activeRun=null;lab=null;last=null;
+ busy=true;activeRun=null;lab=null;last=null;combatFault=null;
  $('#loading').hidden=false;
  $('#load-text').textContent='Preparing selected team…';
  const enemyArt=next.units.filter(u=>u.team==='enemy').map(unitArt);
@@ -372,7 +395,7 @@ window.addEventListener('outliers:launch',async event=>{
  $('#app').toggleAttribute('data-practice',validated.mode==='training');
  activeRun={spec:validated,runId};resultAnnounced=false;state=next;selected=null;primaryTarget=null;stagedTarget=null;busy=false;render();void cycle(epoch)
 });
-window.addEventListener('outliers:leave',()=>{invalidateRun();$('#loading').hidden=true;lab=null;activeRun=null;busy=false;selected=null;primaryTarget=null;stagedTarget=null});
+window.addEventListener('outliers:leave',()=>{invalidateRun();$('#loading').hidden=true;lab=null;activeRun=null;combatFault=null;busy=false;selected=null;primaryTarget=null;stagedTarget=null});
 $('#reset').onclick=restart;$('#speed').onclick=()=>{speed=speed===1?2:1;$('#speed').textContent=speed+'×'};stage.onclick=e=>{if(e.target===stage||e.target.closest('.scenery')){selected=null;primaryTarget=null;stagedTarget=null;render()}};
 $('#loading').hidden=true;
 $('#app').setAttribute('aria-busy','false');
