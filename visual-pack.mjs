@@ -133,3 +133,8 @@ export function createVisualPack({updates={}, privateOverlay={}, privateFiles=[]
 
 // This entry point is shared by the roster, arena and turn ribbon.
 export const visuals=createVisualPack();
+
+// A deployable can share an allied team but is not a personnel form.
+export function personnelAnchor(pack, units, id){
+ return units.some(u=>u.id===id&&u.team==='hero')?pack.record(id):null;
+}
