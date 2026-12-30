@@ -11,7 +11,7 @@ export const actionFallback={combination:'impact-burst',square:'grapple-lock',cl
  'pulse-cannon':'pulse-ripple','breach-cannon':'impact-burst','boost-step':'speed-lines','plate-guard':'shield-pulse','arc-cutter':'motion-swirl','full-circuit':'open-field',
  'spatial-bolt':'pulse-ripple','reserve':'deploy-ring','castle':'speed-lines','triage':'heal-sparkle','stabilize':'damping-ring','checkmate':'open-field',
  'elastic-chain':'impact-burst','harden':'damping-ring','smash':'grit-throw','tensile-bulwark':'shield-pulse','rebound':'motion-swirl','full-tension':'grit-redline',
- 'held-5-b':'impact-burst','held-5-s1':'speed-lines','held-5-s2':'grit-throw','held-5-s3':'damping-ring','held-5-s4':'motion-swirl','held-5-u':'grit-redline','held-6-b':'pulse-ripple','held-6-s1':'constriction-bands','held-6-s2':'grapple-lock','held-6-s3':'shield-pulse','held-6-s4':'flow-wave','held-6-u':'open-field','held-10-b':'chevron-light','held-10-s1':'heal-sparkle','held-10-s2':'shield-pulse','held-10-s3':'motion-swirl','held-10-s4':'constriction-bands','held-10-u':'open-field',
+ 'held-15-b':'impact-burst','held-15-s1':'chevron-light','held-15-s2':'chevron-drag','held-15-s3':'speed-lines','held-15-s4':'motion-swirl','held-15-u':'grit-redline','held-5-b':'impact-burst','held-5-s1':'speed-lines','held-5-s2':'grit-throw','held-5-s3':'damping-ring','held-5-s4':'motion-swirl','held-5-u':'grit-redline','held-6-b':'pulse-ripple','held-6-s1':'constriction-bands','held-6-s2':'grapple-lock','held-6-s3':'shield-pulse','held-6-s4':'flow-wave','held-6-u':'open-field','held-10-b':'chevron-light','held-10-s1':'heal-sparkle','held-10-s2':'shield-pulse','held-10-s3':'motion-swirl','held-10-s4':'constriction-bands','held-10-u':'open-field',
  'shield-ram':'impact-burst','lend':'shield-pulse','interpose':'constriction-bands','screen':'deploy-ring','reconstruct':'heal-sparkle','full-coverage':'open-field'};
 const GRIT_ICONS=['combination','uppercut','square','clinch','pursuit','overthrow','redline'];
 export const iconPath=(id)=>GRIT_ICONS.includes(id)?ROOT+'icons/grit/'+id+'.svg':KIKA_ICONS[id]?ROOT+'icons/kika-'+KIKA_ICONS[id]+'.svg':ROOT+'vfx/'+(actionFallback[id]||'impact-burst')+'.svg';
@@ -82,6 +82,9 @@ export function statusMarks(u){
  if(s.zeroHourSkip)a.push(['chevron-drag','Zero Hour: next action skipped']);
  if(s.injurySuppressed)a.push(['grit-redline','Injury output suppressed through activation '+s.injurySuppressed.expiresAt]);
  if(s.openGuard)a.push(['damping-ring','Open Guard: one intercept']);
+ if(s.predictionRead)a.unshift(['chevron-light','Read: '+s.predictionRead.kind+' on '+s.predictionRead.targetId]);
+ if(s.predictedBy)a.unshift(['chevron-drag','Predicted '+s.predictedBy.kind]);
+ if(s.predictionCharges)a.unshift(['grit-redline','Charges '+s.predictionCharges+'/3']);
  if(s.burn)a.push(['impact-burst','Burn'+(s.burn.remaining?' · '+s.burn.remaining+' ticks':'')]);
  if(s.bleed)a.push(['grit-throw','Bleed'+(s.bleed.remaining?' · '+s.bleed.remaining+' ticks':'')]);
  return a;

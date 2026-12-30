@@ -1,3 +1,4 @@
+import {held15Seed,held15Actions,held15TargetAllowed,executeHeld15,held15Preview,held15TurnEnd,held15KO} from './held-15.mjs';
 import {held5Seed,held5Actions,held5TargetAllowed,executeHeld5,held5Preview,spendHeld5Cover,held5Counter,held5TurnStart,held5TurnEnd,held5KO} from './held-5.mjs';
 import {held6Seed,held6Actions,held6TargetAllowed,executeHeld6,held6Preview} from './held-6.mjs';
 import {held10Seed,held10Actions,held10TargetAllowed,held10PassAllowed,executeHeld10,held10Preview} from './held-10.mjs';
@@ -12,6 +13,7 @@ const kits={
 'held-10':held10Actions,
 'held-6':held6Actions,
 'held-5':held5Actions,
+'held-15':held15Actions,
 ...readyKits,
 rig:rigActions,
 kika:[hit('impulse','Impulse',0,6,'projectile'),A('bias','Bias',2,'unit','Light ally or Drag foe'),guard('inertia','Inertia',3,'ally'),A('borrow','Borrowed Motion',4,'foe','Lock movement powers'),A('current','Current',5,'self','Raise allied initiative next round'),A('open','Open Flow',8,'self','Shift initiative and restore allied health')],
@@ -44,12 +46,12 @@ function nextRound(s){s.order=live(s).sort((a,b)=>(+(!!a.status.delay)-+(!!b.sta
 const rigSeed=['rig','Rig','hero',RIG_FIXTURE.maxHp,RIG_FIXTURE.initiative];
 export function createBattle({heroIds=['kika','grit','protocol'],checkmatePolicy=null,rngSeed=0x6d2b79f5,candidateIds=[],candidatePolicy=null}={}){
  const selected=new Set(heroIds);
- if(!Array.isArray(candidateIds)||new Set(candidateIds).size!==candidateIds.length||candidateIds.some(id=>!['held-10','held-6','held-5'].includes(id)))throw new Error('Unknown candidate fixture');
+ if(!Array.isArray(candidateIds)||new Set(candidateIds).size!==candidateIds.length||candidateIds.some(id=>!['held-10','held-6','held-5','held-15'].includes(id)))throw new Error('Unknown candidate fixture');
  if(selected.has('held-6')&&candidatePolicy?.zeroHour===false)throw new Error('Held slot 6 unavailable: '+(candidatePolicy.zeroHourReason??'encounter script cannot tolerate skips.'));
  const known=['kika','grit','protocol','rig',...readySeed.map(row=>row[0]),...candidateIds];
  if(!Array.isArray(heroIds)||!selected.size||heroIds.length!==selected.size||heroIds.some(id=>!known.includes(id)))throw new Error('Invalid or duplicate staged hero');
  // Existing Level One order and lineup unchanged when no options are supplied.
- const lineup=[...seed.filter(row=>row[2]==='enemy'||selected.has(row[0])),...(selected.has('rig')?[rigSeed]:[]),...readySeed.filter(row=>selected.has(row[0])),...(selected.has('held-10')?[held10Seed]:[]),...(selected.has('held-6')?[held6Seed]:[]),...(selected.has('held-5')?[held5Seed]:[])];
+ const lineup=[...seed.filter(row=>row[2]==='enemy'||selected.has(row[0])),...(selected.has('rig')?[rigSeed]:[]),...readySeed.filter(row=>selected.has(row[0])),...(selected.has('held-10')?[held10Seed]:[]),...(selected.has('held-6')?[held6Seed]:[]),...(selected.has('held-5')?[held5Seed]:[]),...(selected.has('held-15')?[held15Seed]:[])];
  const s={units:lineup.map(([id,name,team,maxHp,initiative,kit])=>{
   const u={id,name,team,maxHp,hp:maxHp,initiative,energy:3,actions:kits[kit??id],status:{},turns:0};
   if(id==='rig')initRig(u);
@@ -74,7 +76,7 @@ export function legalTargets(s,id){
  const possible=[...live(s),...s.deployables].filter(t=>{
   const ally=t.team===u.team,drone=!!t.kind;
   const yes=({unit:!drone,ally:ally&&!drone,other:ally&&!drone&&t!==u,foe:!ally&&!drone,hostile:!ally,self:t===u,drone:drone&&t.ownerId===u.id&&t.kind!=='disruptor'&&(t.hp<t.maxHp||!t.extended)})[a.target];
-  if(!yes||!held10TargetAllowed(s,u,a,t,(v,aid)=>unitActionCost(s,v,aid))||!held6TargetAllowed(s,u,a,t)||!held5TargetAllowed(s,u,a,t)||!readyTargetAllowed(s,u,a,t)||u.energy<actionCost(s,id,t.id))return false;
+  if(!yes||!held10TargetAllowed(s,u,a,t,(v,aid)=>unitActionCost(s,v,aid))||!held6TargetAllowed(s,u,a,t)||!held5TargetAllowed(s,u,a,t)||!held15TargetAllowed(s,u,a,t)||!readyTargetAllowed(s,u,a,t)||u.energy<actionCost(s,id,t.id))return false;
   if(id==='pursuit'&&(u.status.pursuit||u.status.commitment))return false;
   if(!ally&&(u.status.pursuit||u.status.commitment)&&t.id!==(u.status.pursuit||u.status.commitment))return false;
   if(id==='borrow')return !t.status.borrow&&t.actions.some(x=>x.cost&&x.movement);
@@ -165,7 +167,7 @@ function damage(s,a,t,n,mode,options={}){
  if(actual&&t.maxShield!==undefined)t.incomingDamage=true;
  E(s,'impact',a,t,{amount:actual,...(options.packetId?{packetId:options.packetId,followUp:!!options.followUp,mode,originalTargetId:original.id}:{})});
  if(!t.hp){
-  E(s,'ko',a,t);resetRig(t);candidateKO(s,t);held5KO(s,t);
+  E(s,'ko',a,t);resetRig(t);candidateKO(s,t);held5KO(s,t);held15KO(s,t);
   for(const d of [...s.deployables])if(d===t||d.targetId===t.id||d.ownerId===t.id)retire(s,d);
   readyOnKO(s,t,retire);
   if(t.id==='grit')for(const k of ['pursuit','commitment','rhythm','rhythmTarget','redline','fatigue'])delete t.status[k];
@@ -206,9 +208,9 @@ function executeRig(s,u,t,a,secondary,before){
  end(s,u,before);return {ok:true,events:s.events};
 }
 function drone(s,u,t,kind){for(const old of [...s.deployables])if(old.kind===kind&&old.ownerId===u.id)retire(s,old);const d={id:kind+'-'+(++s.serial),kind,name:kind+' drone',team:u.team,ownerId:u.id,targetId:t.id,maxHp:kind==='guard'?25:20,expires:s.round+2,status:{}};d.hp=d.maxHp;if(kind==='guard')d.charges=3;if(kind==='disruptor'){const eligible=disruptorPowers(t);applyTaggedNegative(s,u,t,'silence',()=>{d.lock=pickDisruptor(s,eligible);});}s.deployables.push(d);E(s,'deploy',u,d,{assignedTo:t.id});}
-function end(s,u,before){flushCandidateCounter(s,damage);resolveDamageTicks(s,u,damage);for(const d of [...s.deployables])if(d.targetId===u.id){if(d.kind==='patch'&&u.hp)heal(s,d,u,8);if(d.kind==='disruptor')retire(s,d);}if(before.regen&&u.hp){heal(s,u,u,Math.ceil(u.maxHp*.05));if(!--u.status.regen)delete u.status.regen;}for(const k of ['stun','clinch','taunt','borrow','pursuit','commitment','light','controlWard'])if(before[k]&&u.status[k]===before[k])delete u.status[k];if(before.stun||before.clinch||before.zeroHourSkip)u.status.recover=1;else delete u.status.recover;if(u.hp&&before.redline&&!--u.status.redline){delete u.status.redline;u.status.fatigue=1;}if(before.fatigue)delete u.status.fatigue;if(u.id==='rig'&&u.hp)endRigTurn(u,before,(...args)=>E(s,...args));readyTurnEnd(s,u,{damage});candidateTurnEnd(s,u);held5TurnEnd(s,u);s.done.push(u.id);advance(s);}
+function end(s,u,before){flushCandidateCounter(s,damage);resolveDamageTicks(s,u,damage);for(const d of [...s.deployables])if(d.targetId===u.id){if(d.kind==='patch'&&u.hp)heal(s,d,u,8);if(d.kind==='disruptor')retire(s,d);}if(before.regen&&u.hp){heal(s,u,u,Math.ceil(u.maxHp*.05));if(!--u.status.regen)delete u.status.regen;}for(const k of ['stun','clinch','taunt','borrow','pursuit','commitment','light','controlWard'])if(before[k]&&u.status[k]===before[k])delete u.status[k];if(before.stun||before.clinch||before.zeroHourSkip)u.status.recover=1;else delete u.status.recover;if(u.hp&&before.redline&&!--u.status.redline){delete u.status.redline;u.status.fatigue=1;}if(before.fatigue)delete u.status.fatigue;if(u.id==='rig'&&u.hp)endRigTurn(u,before,(...args)=>E(s,...args));readyTurnEnd(s,u,{damage});candidateTurnEnd(s,u);held5TurnEnd(s,u);held15TurnEnd(s,u);s.done.push(u.id);advance(s);}
 export function canPass(s){const u=find(s,s.activeId);return !!u&&!s.outcome&&!!(u.status.stun||u.status.zeroHourSkip||u.status.clinch||held10PassAllowed(s,u)||u.actions.every(a=>legalTargets(s,a.id).length===0));}
-export function perform(s,id,targetId,secondaryId){const u=find(s,s.activeId),t=find(s,targetId);if(!u||s.outcome)return {ok:false,events:[]};const a=u.actions.find(x=>x.id===id),skip=id==='pass'&&canPass(s);if(!skip&&(!a||!legalTargets(s,id).includes(targetId)))return {ok:false,events:[]};const secondaryOptions=legalSecondaryTargets(s,id,targetId);if(secondaryOptions.length?!secondaryOptions.includes(secondaryId):secondaryId!=null)return {ok:false,events:[]};const secondary=find(s,secondaryId);s.events=[];const before={...u.status};if(skip){consumeZeroHourSkip(s,u);readyOnSkip(s,u);E(s,'pass',u,u);end(s,u,before);return {ok:true,events:s.events};}const cost=actionCost(s,id,t.id);u.energy=cap(u.energy-cost+((!a.cost&&!a.noBasicRefund)||id==='borrow'?1:0));E(s,'action',u,t,{actionId:id});startRouting(s,u);if(u.id==='held-5'){executeHeld5(s,u,t,a,before,{damage});end(s,u,before);return {ok:true,events:s.events};}if(u.id==='held-10'){executeHeld10(s,u,t,a,(v,aid)=>unitActionCost(s,v,aid));end(s,u,before);return {ok:true,events:s.events};}if(u.id==='held-6'){executeHeld6(s,u,t,a,before,{damage,getContinuationTarget:(original,last)=>getContinuationTarget(s,original,last),routeContext:!!activeRouting(s)});end(s,u,before);return {ok:true,events:s.events};}if(u.id==='rig')return executeRig(s,u,t,a,secondary,before);let n=readyActionDamage(s,u,a,t);
+export function perform(s,id,targetId,secondaryId){const u=find(s,s.activeId),t=find(s,targetId);if(!u||s.outcome)return {ok:false,events:[]};const a=u.actions.find(x=>x.id===id),skip=id==='pass'&&canPass(s);if(!skip&&(!a||!legalTargets(s,id).includes(targetId)))return {ok:false,events:[]};const secondaryOptions=legalSecondaryTargets(s,id,targetId);if(secondaryOptions.length?!secondaryOptions.includes(secondaryId):secondaryId!=null)return {ok:false,events:[]};const secondary=find(s,secondaryId);s.events=[];const before={...u.status};if(skip){consumeZeroHourSkip(s,u);readyOnSkip(s,u);E(s,'pass',u,u);end(s,u,before);return {ok:true,events:s.events};}const cost=actionCost(s,id,t.id);u.energy=cap(u.energy-cost+((!a.cost&&!a.noBasicRefund)||id==='borrow'?1:0));E(s,'action',u,t,{actionId:id});startRouting(s,u);if(u.id==='held-15'){executeHeld15(s,u,t,a,before,{damage});end(s,u,before);return {ok:true,events:s.events};}if(u.id==='held-5'){executeHeld5(s,u,t,a,before,{damage});end(s,u,before);return {ok:true,events:s.events};}if(u.id==='held-10'){executeHeld10(s,u,t,a,(v,aid)=>unitActionCost(s,v,aid));end(s,u,before);return {ok:true,events:s.events};}if(u.id==='held-6'){executeHeld6(s,u,t,a,before,{damage,getContinuationTarget:(original,last)=>getContinuationTarget(s,original,last),routeContext:!!activeRouting(s)});end(s,u,before);return {ok:true,events:s.events};}if(u.id==='rig')return executeRig(s,u,t,a,secondary,before);let n=readyActionDamage(s,u,a,t);
 const rhythmTrack=u.id==='grit'&&t.team!==u.team;
 if(rhythmTrack&&u.status.rhythmTarget!==t.id){u.status.rhythm=0;if(t.kind)delete u.status.rhythmTarget;else u.status.rhythmTarget=t.id;}
 const uppercut=id==='combination'&&u.status.rhythm===3;
@@ -236,16 +238,16 @@ export function enemyTurn(s){const u=find(s,s.activeId);if(u?.team!=='enemy')ret
 
 export function previewCandidateAction(s,actionId,targetId){
  const u=find(s,s.activeId),t=find(s,targetId),a=u?.actions.find(a=>a.id===actionId);
- if(!['held-10','held-6','held-5'].includes(u?.id)||!a||!s.candidateIds?.includes(u.id))return {legal:false,disabledReason:'Candidate fixture not active.',effects:[]};
+ if(!['held-10','held-6','held-5','held-15'].includes(u?.id)||!a||!s.candidateIds?.includes(u.id))return {legal:false,disabledReason:'Candidate fixture not active.',effects:[]};
  if(!t||!t.hp)return {legal:false,disabledReason:'Choose a living eligible target.',effects:[],cost:actionCost(s,actionId)};
- const legal=legalTargets(s,actionId).includes(targetId),preview=u.id==='held-5'?held5Preview(s,u,t,a):u.id==='held-6'?held6Preview(s,u,t,a):held10Preview(s,u,t,a,(v,id)=>unitActionCost(s,v,id));
+ const legal=legalTargets(s,actionId).includes(targetId),preview=u.id==='held-15'?held15Preview(s,u,t,a):u.id==='held-5'?held5Preview(s,u,t,a):u.id==='held-6'?held6Preview(s,u,t,a):held10Preview(s,u,t,a,(v,id)=>unitActionCost(s,v,id));
  const cost=actionCost(s,actionId,targetId);
  const result={legal,cost,actionId,targetId,effects:legal?preview.effects:[],disabledReason:legal?null:u.energy<cost?'Insufficient energy.':u.status.stun||u.status.zeroHourSkip||u.status.clinch?'Action restricted by control.':ordinaryPowerLocked(s,u,actionId)?'Power is sealed.':preview.disabledReason};
  if(!legal&&u.id==='held-5'&&u.energy>=cost){
   if(u.status.commitment&&t.team!==u.team&&u.status.commitment!==t.id)result.disabledReason='Committed to '+u.status.commitment+' for this activation.';
   else if(a.movement&&(u.status.borrow||u.status.movementLock))result.disabledReason='Movement-tagged power restricted.';
  }
- if(legal&&['held-6','held-5'].includes(u.id)){
+ if(legal&&['held-6','held-5','held-15'].includes(u.id)){
   const copy=structuredClone(s),r=perform(copy,actionId,targetId);
   const before=[...s.units,...s.deployables],after=[...copy.units,...copy.deployables];
   result.resolution={events:r.events.filter(e=>e.type!=='turn'),changed:before.flatMap(v=>{
