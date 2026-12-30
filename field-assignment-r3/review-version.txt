@@ -1,0 +1,4 @@
+OUTLIERS Field Assignment R3 — Standard roster / ten available review kits
+Source revision: 5cbbe4378f566b574bec26cf394a716d74b68eff
+Seven working + three mechanics-tested staging kits; thirteen held. All twenty-three forms Standard.
+155/155 automated checks; all prior replay hashes verified. R2 assets unchanged; development silhouettes for staged kits. No final release.
