@@ -10,20 +10,20 @@ import {readFileSync} from 'node:fs';
 
 const staged=personnel.filter(p=>p.readiness==='staged');
 const actor=(s,id)=>s.units.find(u=>u.id===id);
-test('all 23 forms are Standard; exactly 7 working, 3 staged review-selectable, 13 held; no final art or names promoted',()=>{
+test('all 23 forms are Standard; exactly 7 working, 4 staged review-selectable, 12 held; no final art or names promoted',()=>{
  assert.equal(personnel.length,23);
  assert.ok(personnel.every(p=>p.tier==='Standard'));
  assert.equal(personnel.filter(p=>p.workingKitApproved&&p.playable).length,7);
- assert.equal(staged.length,3);
- assert.equal(personnel.filter(p=>p.reviewPlayable).length,10);
- assert.equal(personnel.filter(p=>!p.reviewPlayable).length,13);
- assert.deepEqual(staged.map(p=>p.name),['Trial 05','Trial 06','Trial 10']);
+ assert.equal(staged.length,4);
+ assert.equal(personnel.filter(p=>p.reviewPlayable).length,11);
+ assert.equal(personnel.filter(p=>!p.reviewPlayable).length,12);
+ assert.deepEqual(staged.map(p=>p.name),['Trial 05','Trial 06','Trial 10','Trial 15']);
  assert.ok(staged.every(p=>!p.workingKitApproved&&!p.playable&&p.abilities.length===6));
- assert.deepEqual(new Set(STAGED_REVIEW_IDS),new Set(['held-5','held-6','held-10']));
+ assert.deepEqual(new Set(STAGED_REVIEW_IDS),new Set(['held-5','held-6','held-10','held-15']));
  const text=readFileSync(new URL('./personnel.mjs',import.meta.url),'utf8');
  assert.doesNotMatch(text, /"name": "(?:DAQ|Crash|Zero|Fuse|Ember)"/i);
 });
-test('HR swaps each tested candidate, persists ordered lineup, rejects all 13 untested plus shared Protocol form and duplicates',()=>{
+test('HR swaps each tested candidate, persists ordered lineup, rejects all 12 untested plus shared Protocol form and duplicates',()=>{
  for(const id of STAGED_REVIEW_IDS){
   const squad=replaceSquadSlot(DEFAULT_SQUAD,0,id); assert.equal(squad[0],id);
   assert.ok(canLaunch(1,squad));assert.ok(!canLaunch(2,squad));
@@ -34,7 +34,7 @@ test('HR swaps each tested candidate, persists ordered lineup, rejects all 13 un
  for(const p of personnel.filter(p=>!p.reviewPlayable))assert.deepEqual(replaceSquadSlot(DEFAULT_SQUAD,1,p.id),DEFAULT_SQUAD);
  assert.equal(validSquad(['protocol','held-1','kika']),false);
  assert.throws(()=>createReviewBattle(['protocol','held-1','kika']));
- assert.deepEqual(recoverSelection(JSON.stringify({squad:['held-15','held-6','held-5']})),DEFAULT_SQUAD);
+ assert.deepEqual(recoverSelection(JSON.stringify({squad:['held-14','held-6','held-5']})),DEFAULT_SQUAD);
 });
 test('actual launch and restart use same review factory with selected slots, full HP, 3 EN and no stale battle state',()=>{
  const squad=['held-10','held-6','held-5'];
@@ -73,7 +73,7 @@ test('new units render distinct labelled development silhouettes and status labe
  const labels=statusMarks({status:{frost:{expiresAt:3},iceJam:{expiresAt:2},zeroHourSkip:{},insulate:{expiresAt:2},ordinarySeal:{actionId:'a'},openGuard:{},injurySuppressed:{expiresAt:2}},actions:[{id:'a',name:'Example'}]}).map(x=>x[1]);
  for(const term of ['Frost','Ice Jam','Zero Hour','Insulate','Sealed: Example','Open Guard','Injury output'])assert.ok(labels.some(x=>x.includes(term)),term);
 });
-test('actual game factory: all 120 review squad combinations launch and execute deterministic combat with 30-round watchdog',()=>{
+test('actual game factory: all 165 review squad combinations launch and execute deterministic combat with 30-round watchdog',()=>{
  const pool=personnel.filter(p=>p.reviewPlayable).map(p=>p.id);let count=0,wins=0,losses=0,stalls=0,actions=0;const reachedWatchdog=[];
  for(let i=0;i<pool.length;i++)for(let j=i+1;j<pool.length;j++)for(let k=j+1;k<pool.length;k++){
   const ids=[pool[i],pool[j],pool[k]],s=createReviewBattle(ids);count++;
@@ -90,5 +90,5 @@ test('actual game factory: all 120 review squad combinations launch and execute 
   }
   actions+=turns;if(s.outcome==='victory')wins++;else if(s.outcome==='defeat')losses++;else {stalls++;reachedWatchdog.push({ids,round:s.round,living:s.units.filter(u=>u.hp).map(u=>[u.id,u.hp])});}
  }
- assert.equal(count,120);assert.equal(wins+losses+stalls,120);console.log('Review squad matrix:',{count,wins,losses,stalls,actions});console.log('Watchdog squads:',JSON.stringify(reachedWatchdog)); 
+ assert.equal(count,165);assert.equal(wins+losses+stalls,165);console.log('Review squad matrix:',{count,wins,losses,stalls,actions});console.log('Watchdog squads:',JSON.stringify(reachedWatchdog)); 
 });

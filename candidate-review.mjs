@@ -20,6 +20,12 @@ export function candidatePlan(state,actionId,targetId){
   if(e.ward)parts.push('Insulate, through activation '+e.expiresAt);
   if(e.boon)parts.push('Strip '+e.boon.tag);
   if(e.deadAir)parts.push((e.deadAir.kind==='seal'?'Seal ':'Cancel ')+actionName(state,e.targetId,e.deadAir.actionId));
+  if(e.charges!=null)parts.push('Stored charges '+e.charges+'/3');
+  if(e.gainCharge)parts.push('+'+e.gainCharge+' charge on contact (max 3)');
+  if(e.predict)parts.push('Predict '+e.predict+'; +'+e.rewardCharges+' charges if correct'+(e.stripProtection?'; strip ordinary protection':'')+(e.replaceRead?'; replace previous read':''));
+  if(e.keepRead)parts.push('Keep prediction on '+name(state,e.keepRead));
+  if(e.spendCharges!=null)parts.push('Spend '+e.spendCharges+' charges on commit');
+  if(e.clearRead)parts.push('Clear prediction'+(e.cashRead?' (+6 damage)':''));
   if(e.stage!=null)parts.push('Injury tier '+e.stage);
   if(e.native!=null)parts.push('Native '+(Array.isArray(e.native)?e.native.join('+'):e.native)+' damage');
   if(e.echo!=null)parts.push('Echo '+(Array.isArray(e.echo)?e.echo.join('+'):e.echo));
