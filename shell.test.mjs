@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { replaceSquadSlot } from './shell.mjs';
+import { DEFAULT_SQUAD, validSquad, canLaunch } from './campaign.mjs';
+test('one-click confirm replaces exactly selected slot, maintains ordered 3v4 squad and preserves original input',()=>{const old=DEFAULT_SQUAD.slice();const next=replaceSquadSlot(old,1,'rig');assert.deepEqual(next,['kika','rig','protocol']);assert.deepEqual(old,DEFAULT_SQUAD);assert.ok(validSquad(next));assert.ok(canLaunch(1,next))});
+test('held, duplicate, nonexistent, invalid slots and malformed squad cannot enter personnel deployment',()=>{for(const [index,id] of [[0,'grit'],[1,'kika'],[2,'siege'],[2,'crash'],[2,'unknown'],[-1,'rig'],[3,'rig'],[1.5,'rig']])assert.deepEqual(replaceSquadSlot(DEFAULT_SQUAD,index,id),DEFAULT_SQUAD);assert.deepEqual(replaceSquadSlot(['kika','grit'],1,'rig'),['kika','grit']);});
+test('UI markup has distinct title, standing-lineup stage, candidate strip and existing battle controls, no monogram directory',()=>{const src=readFileSync(new URL('./index.html',import.meta.url),'utf8');const css=readFileSync(new URL('./shell.css',import.meta.url),'utf8');const shell=readFileSync(new URL('./shell.mjs',import.meta.url),'utf8');for(const id of ['title-lineup','selected-personnel','personnel-list','person-detail','deploy-button','continue-button','menu-back','stage','actors','actions'])assert.equal([...src.matchAll(new RegExp(`id="${id}"`,'g'))].length,1);assert.match(css,/\.standing-lineup/);assert.match(css,/100dvh/);assert.match(css,/safe-area-inset/);assert.doesNotMatch(shell,/person-monogram/);assert.equal(src.includes('type="module" src="./ui.mjs"'),true)});

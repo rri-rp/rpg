@@ -1,3 +1,4 @@
+import {applyInitiativeModifier} from './combat-initiative.mjs';
 // Staging fixtures only. Dec 17 working kits, NOT final balance / art / release.
 // Numeric HP and initiative for sequencing are provisional; Rook HP inherited from draft;
 // documented mechanics are fixed-position projections, no geometry or free movement.
@@ -13,7 +14,7 @@ export const readyKits={
   action('checkmate','Checkmate',10,'self','Return eligible allies at the start of the following round. Requires approved encounter return policy.')
  ],
  tensile:[
-  direct('elastic-chain','Elastic Chain',0,7,'melee','hostile','Successive hits: 7, 8, 12. Other actions or hard control reset.'),
+  direct('elastic-chain','Elastic Chain',0,7,'melee','hostile','Successive basics: 7, 8, 12. Other actions or hard control reset.'),
   action('harden','Harden',2,'self','30% mitigation through own next activation. Strengthens Smash.'),
   direct('smash','Smash',4,28,'melee','foe','28 damage (32 hardened) and next-round initiative −2.'),
   action('tensile-bulwark','Bulwark',4,'other','Redirect two hostile direct hits on the chosen ally to Tensile, reducing intercepted damage 45%. Ends at next own activation.'),
@@ -148,7 +149,7 @@ export function readyMitigate(s,a,t,n,mode,retire){
   }
   syncLayers(t);if(lost)event(s,'shield-absorb',a,t,{amount:lost});
  }
- if(t.layers&&n>0)t.personalDamaged=true;
+ // Mark personal HP damage after actual HP loss, not before lethal-hit prevention.
  return n;
 }
 export function readyStabilize(s,a,t,n,mode){
@@ -159,11 +160,17 @@ export function readyStabilize(s,a,t,n,mode){
  return n;
 }
 export function readyAfterDamage(s,a,t,amount,mode,damage,opts={}){
+ if(t.layers&&amount>0)t.personalDamaged=true;
  if(!t.hp)return;
  if(t.status.rebound&&amount>0&&isDirect(mode)&&isHostile(a,t)&&living(a)&&!opts.noCounter){
   delete t.status.rebound;event(s,'counter',t,a,{amount:12});
   damage(s,t,a,12,'counter',{noRoute:true,noCounter:true});
  }
+}
+export function readyEndEncounter(s,retire){
+ // Reserve lifetime explicitly ends with the encounter. Retirement also cancels
+ // any test-only Checkmate pending returns, so a terminal result cannot be undone.
+ for(const d of [...s.deployables])if(d.kind==='medical-station')retire(s,d);
 }
 export function readyOnRetire(s,d){
  if(d.kind==='bastion-screen'&&d.layerIds)release(s,d.ownerId,d.layerIds);
@@ -226,14 +233,14 @@ export function readyAction(s,u,t,a,damageResult,helpers){
   case'checkmate':{const station=ownStation(s,u)||presentConstruct(s,u,'medical-station',35);u.status.checkmate={stationId:station.id,until:s.round+1,pending:s.units.filter(v=>v.team===u.team&&v.id!==u.id&&!v.hp).map(v=>v.id),used:[]};break;}
   case'elastic-chain':if(damageResult?.amount>0)addCharge(s,u,1);break;
   case'harden':delete u.status.tensileGuard;u.status.harden={ownerId:u.id,expiresAt:expiresAt(u)};break;
-  case'smash':if(damageResult?.amount>0){addCharge(s,u,2);const recipient=damageResult.target;if(living(recipient)&&!recipient.kind&&!readyControlBlocked(s,u,recipient,'initiative-delay'))recipient.status.ini=Math.min(recipient.status.ini??0,-2);}break;
+  case'smash':if(damageResult?.amount>0){addCharge(s,u,2);const recipient=damageResult.target;if(living(recipient)&&!recipient.kind&&!readyControlBlocked(s,u,recipient,'initiative-delay'))applyInitiativeModifier(recipient,-2);}break;
   case'tensile-bulwark':delete u.status.harden;u.status.tensileGuard={targetId:t.id,charges:2,expiresAt:expiresAt(u)};break;
   case'rebound':u.status.rebound={expiresAt:expiresAt(u)};break;
   case'full-tension':u.status.tension={charge:0,dischargeAt:expiresAt(u,2)};break;
   case'lend':{const ids=commit(u,[freeLayers(u)[0]],'lend:'+t.id);grantShield(s,u,t,20,2,ids);break;}
   case'interpose':grantShield(s,u,t,15,1);t.status.interposeWard={ownerId:u.id,expiresAt:expiresAt(t)};break;
   case'screen':{const ids=commit(u,[freeLayers(u)[0]],'screen');presentConstruct(s,u,'bastion-screen',60,{layerIds:ids,expiresAt:expiresAt(u,2)});break;}
-  case'reconstruct':for(const l of repairLayers(u).slice(0,2))l.hp=20;syncLayers(u);break;
+  case'reconstruct':{let restored=0;for(const l of repairLayers(u).slice(0,2)){restored+=20-l.hp;l.hp=20;}syncLayers(u);event(s,'shield',u,u,{amount:restored,pool:'personal'});break;}
   case'full-coverage':{const ids=commit(u,freeLayers(u),'coverage');u.status.coverage={hp:ids.length*25,layerIds:ids,expiresAt:expiresAt(u,2)};break;}
  }
 }
@@ -242,7 +249,7 @@ export function readyTurnStart(s,u,retire){
  if(u.status.rebound?.expiresAt<=u.turns)delete u.status.rebound;
  if(u.id==='bastion'){
   if(u.turns>1&&!u.personalDamaged){
-   const l=repairLayers(u)[0];if(l){l.hp=20;syncLayers(u);event(s,'shield',u,u,{amount:20,pool:'personal'});}
+   const l=repairLayers(u)[0];if(l){const restored=20-l.hp;l.hp=20;syncLayers(u);event(s,'shield',u,u,{amount:restored,pool:'personal'});}
   }
   const d=ownScreen(s,u);if(d?.expiresAt<=u.turns)retire(s,d);
   if(u.status.coverage?.expiresAt<=u.turns)releaseCoverage(s,u);

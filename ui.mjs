@@ -35,7 +35,7 @@ async function moveActor(el,pos,ms=230){
 function addStatus(parent,u){const row=n('span','status-row');for(const [key,label] of statusMarks(u).slice(0,4)){const icon=img(fxPath(key),'status-icon',label);icon.title=label;row.append(icon)}parent.append(row)}
 function makeActor(u,targets){
  const b=n('button','actor '+u.team+(state.activeId===u.id?' active':'')+(targets.includes(u.id)?' legal':'')+(!u.hp?' down':'')+(selected&&!targets.includes(u.id)?' illegal':''));
- b.dataset.id=u.id;const pos=visualPosition(state,u.id);putActor(b,pos);if(pos.link)b.classList.add('engaged');b.style.setProperty('--height',(HEIGHTS[u.id]??184)/390*100+'%');b.setAttribute('aria-label',u.name+', '+u.hp+' of '+u.maxHp+' HP');b.addEventListener('click',()=>choose(u.id));
+ b.dataset.id=u.id;const pos=visualPosition(state,u.id);putActor(b,pos);if(pos.link)b.classList.add('engaged');b.style.setProperty('--height',(HEIGHTS[u.id]??184)/390*100+'%');b.setAttribute('aria-label',u.name+', '+u.hp+' of '+u.maxHp+' HP'+(u.maxShield!=null?', '+(u.shield??0)+' personal shield':'')+(u.status.bastionShield?', '+u.status.bastionShield.hp+' temporary shield':''));b.addEventListener('click',()=>choose(u.id));
  const info=n('span','unit-info'),hp=n('span','hp-num',String(u.hp)),bar=n('span','hpbar'),fill=n('i');fill.style.width=(100*u.hp/u.maxHp)+'%';bar.append(fill);info.append(hp,bar);if(u.maxShield!=null||u.status.bastionShield){const shield=n('span','shield-label',String((u.shield??0)+(u.status.bastionShield?.hp??0))+' SH');info.append(shield)}addStatus(info,u);
  b.append(info,img(unitArt(u),'sprite'),n('i','shadow'));
  if(u.id==='grit'){
@@ -65,6 +65,34 @@ function droneNode(d,index,targets){
  b.setAttribute('aria-label',d.name+', '+d.hp+' of '+d.maxHp+' HP');b.addEventListener('click',()=>choose(d.id));
  b.append(img(fxPath(constructFx(d)),'drone-symbol'),n('span','drone-hp',constructLabel(d)+' · '+d.hp+' HP'));return b;
 }
+function showReadyStatus(row,u){
+ const label=text=>row.append(n('span','rhythm-label',text));
+ const strong=text=>row.append(n('strong','',text));
+ if(u.id==='rook'){
+  const reserve=state.deployables.find(d=>d.ownerId===u.id&&d.kind==='medical-station');
+  const attended=!u.status.stun&&!u.status.clinch;
+  label(reserve?'Reserve '+reserve.hp+'/'+reserve.maxHp+' HP':'Reserve offline');
+  if(reserve)strong((attended?'4':'2')+' HP/round');
+  if(u.status.checkmate)strong('Checkmate '+u.status.checkmate.pending.length+' pending');
+  else if(!state.checkmatePolicy)strong('Checkmate held');
+ }else if(u.id==='tensile'){
+  label('Next Chain '+[7,8,12][u.status.elasticChain??0]);
+  if(u.status.tension)strong('Tension '+u.status.tension.charge+'/4');
+  if(u.status.harden)strong('Harden');
+  if(u.status.tensileGuard)strong('Guard '+u.status.tensileGuard.charges);
+  if(u.status.rebound)strong('Rebound');
+ }else if(u.id==='bastion'){
+  label('Layers');
+  for(const [i,layer] of (u.layers??[]).entries()){
+   const kind=layer.effect?.split(':')[0];
+   const text=kind?({lend:'Lend',screen:'Screen',coverage:'Cover'}[kind]??'Out'):String(layer.hp);
+   const item=n('strong','',text);item.title='Layer '+(i+1)+': '+(kind?'committed to '+kind:layer.hp+'/20 personal shield');row.append(item);
+  }
+  if(u.status.coverage)strong('Pool '+u.status.coverage.hp);
+  if(u.status.bastionShield)strong('Temp '+u.status.bastionShield.hp);
+ }
+ row.setAttribute('aria-label',[...row.children].map(x=>x.title||x.textContent).join(', '));
+}
 function render(){
  const current=unit(state.activeId),targets=allowed(),playing=current?.team==='hero'&&!state.outcome;
  $('#turn').textContent=state.outcome?'MATCH COMPLETE':'ROUND '+state.round;
@@ -74,15 +102,15 @@ function render(){
  $('#actor-name').textContent=current?.name||'Match complete';const action=actualAction(selected);
  cap(action? action.name+' — '+describe(action)+(rigForecast(state,action.id)?.primed?' · PRIMED':'')+(targets.length?(primaryTarget?' · choose a second target':' · choose target'):''):playing?(current.id==='grit'?'Rhythm '+(current.status.rhythm||0)+'/3'+(engagement(state)?' · Engaged with '+unit(engagement(state).target).name:' · Choose an action'):'Choose an action.'):state.outcome?'':current?.name+' is acting.');
  const rhythmRow=$('#grit-rhythm');rhythmRow.replaceChildren();
- rhythmRow.hidden=!playing||current.id!=='grit';let gritHud=gritFollowUp(state);
- if(!rhythmRow.hidden){
+ rhythmRow.hidden=!playing||!['grit','rook','tensile','bastion'].includes(current.id);let gritHud=gritFollowUp(state);
+ if(!rhythmRow.hidden&&current.id==='grit'){
   const {rhythm,target,redline,fatigue}=gritHud;
   rhythmRow.setAttribute('aria-label','Fighting Rhythm '+rhythm+' of 3'+(target?' against '+unit(target)?.name:''));
   rhythmRow.append(n('span','rhythm-label','Rhythm'));
   for(let i=0;i<3;i++)rhythmRow.append(n('i',i<rhythm?'filled':''));
   if(rhythm===3)rhythmRow.append(n('strong','','Uppercut ready'));
   if(redline||fatigue)rhythmRow.append(n('strong',fatigue?'fatigue':'redline',fatigue?'Fatigue +2 EN':'Redline · '+redline));
- }
+ }else if(!rhythmRow.hidden)showReadyStatus(rhythmRow,current);
  $('#actions').replaceChildren();$('#energy').replaceChildren();if(playing){
  if(current.actions.every(a=>!legalTargets(state,a.id).length)&&!busy){const b=n('button','action pass','Continue');b.onclick=()=>commit('pass',current.id);$('#actions').append(b)}
  else for(const a of current.actions){const b=n('button','action');b.dataset.action=a.id;const upgrade=a.id==='combination'&&gritHud.rhythm===3&&legalTargets(state,a.id).includes(gritHud.target);const name=upgrade?'Uppercut vs '+unit(gritHud.target).name:a.name;b.classList.toggle('upgrade',upgrade);b.append(img(iconPath(upgrade?'uppercut':a.id),'action-icon'),n('span','cost',costLabel(a)));if(!['kika','grit','protocol','striker1','striker2','bulwark','mender'].includes(current.id))b.append(n('span','action-short',a.name));b.title=name+' · '+describe(a);b.setAttribute('aria-label',name+', '+costLabel(a)+' energy');b.setAttribute('aria-pressed',String(selected===a.id));b.disabled=busy||!legalTargets(state,a.id).length;b.onclick=()=>{primaryTarget=null;selected=selected===a.id?null:a.id;render()};$('#actions').append(b)}
@@ -220,7 +248,7 @@ async function commit(action,id,secondaryId){
  if(r.ok)await play(r.events,before,run);
  if(run===epoch){busy=false;render();if(r.ok)await cycle(run);else cap('Action unavailable. Choose another.')}
 }
-function choose(id){if(busy)return;if(!selected){const u=unit(id);if(u){const marks=statusMarks(u).map(x=>x[1]);cap(u.name+' · '+u.hp+'/'+u.maxHp+' HP'+(u.maxShield!=null?' · '+(u.shield??0)+' SH':'')+(u.energy!=null?' · '+u.energy+' EN':'')+(marks.length?' · '+marks.join(', '):''));}return;}if(!allowed().includes(id)){cap('Choose a highlighted target.');return}if(primaryTarget){void commit(selected,primaryTarget,id);return}if(legalSecondaryTargets(state,selected,id).length){primaryTarget=id;render();return}void commit(selected,id)}
+function choose(id){if(busy)return;if(!selected){const u=unit(id);if(u){const marks=statusMarks(u).map(x=>x[1]);cap(u.name+' · '+u.hp+'/'+u.maxHp+' HP'+(u.maxShield!=null?' · '+(u.shield??0)+' SH':'')+(u.status.bastionShield?' · '+u.status.bastionShield.hp+' temp SH':'')+(u.energy!=null?' · '+u.energy+' EN':'')+(marks.length?' · '+marks.join(', '):''));}return;}if(!allowed().includes(id)){cap('Choose a highlighted target.');return}if(primaryTarget){void commit(selected,primaryTarget,id);return}if(legalSecondaryTargets(state,selected,id).length){primaryTarget=id;render();return}void commit(selected,id)}
 function restart(){epoch++;state=createBattle(activeSquad?{heroIds:activeSquad}:undefined);state.heroSlots=activeSquad?.slice();selected=null;primaryTarget=null;busy=false;fx.replaceChildren();render();void cycle(epoch)}
 window.addEventListener('outliers:launch',event=>{activeSquad=event.detail.heroIds;restart()});window.addEventListener('outliers:leave',()=>{epoch++;busy=false;selected=null;primaryTarget=null;fx.replaceChildren()});
 $('#reset').onclick=restart;$('#speed').onclick=()=>{speed=speed===1?2:1;$('#speed').textContent=speed+'×'};stage.onclick=e=>{if(e.target===stage||e.target.closest('.scenery')){selected=null;primaryTarget=null;render()}};

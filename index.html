@@ -1,11 +1,46 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>OUTLIERS | Chapter One</title><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./shell.css"></head>
 <body>
-<main id="command" aria-label="OUTLIERS chapter command">
-  <div class="command-top"><div class="wordmark">OUTLIERS<span> / CHAPTER ONE</span></div><nav aria-label="Main menu"><button data-view="home">Home</button><button data-view="hr">Personnel</button><button data-view="levels">Operations</button></nav><div class="edition">DEVELOPMENT REVIEW</div></div>
-  <section class="command-home" data-screen="home"><div class="home-copy"><span class="eyebrow">OUTLIERS INSTITUTION / TRAINING DIVISION</span><h1>Extraordinary<br>people.<br><em>Real responsibilities.</em></h1><p>Field readiness begins here. Assemble a team, enter the training facility, or explore the Chapter One operations plan.</p><div class="home-buttons"><button id="start-button" class="command-button primary">Prepare a team <span>→</span></button><button id="continue-button" class="command-button">Return to training</button></div></div><aside class="home-index"><span class="eyebrow">01 / CHAPTER ONE</span><div class="big-index">01<span>/30</span></div><h2>First Day</h2><p>Level 01 combat review available. Remaining operations are planned, not playable.</p><button class="command-button" data-view="levels">Explore operations →</button><small>Mechanics review · temporary art · no production release</small></aside></section>
-  <section class="command-section" data-screen="hr" hidden><div class="section-heading"><div><span class="eyebrow">Human resources / team assignment</span><h1>Personnel</h1></div><span id="personnel-totals" class="eyebrow"></span></div><div class="hr-layout"><aside class="roster-pane"><div class="roster-filter"><input id="person-search" placeholder="Search personnel" aria-label="Search personnel"><select id="person-filter" aria-label="Filter personnel"><option>All</option><option>Ready</option><option>Outliers</option><option>FMS</option></select></div><div id="personnel-list" class="personnel-list"></div></aside><article id="person-detail" class="person-detail"></article><aside class="team-pane"><span class="eyebrow">Training cell</span><h2>Team <span id="squad-count"></span></h2><div id="selected-personnel"></div><p id="selection-note"></p><button id="deploy-button" class="command-button primary">Enter training →</button><small>Three slots for this engineering encounter. No final campaign unlocks or persistent injuries.</small></aside></div></section>
-  <section class="command-section" data-screen="levels" hidden><div class="section-heading"><div><span class="eyebrow">Chapter One / operation overview</span><h1>Operations</h1></div><span id="level-count" class="eyebrow"></span></div><div class="operations-layout"><div id="level-list"></div><article id="level-detail" class="person-detail"></article></div></section>
+<main id="command" aria-label="OUTLIERS chapter command" data-current="home">
+  <section class="command-home" data-screen="home" aria-label="Title screen">
+    <div class="title-art" aria-hidden="true"><img id="title-lineup" alt=""></div>
+    <div class="title-glow" aria-hidden="true"></div>
+    <div class="title-copy">
+      <div class="title-eyebrow"><span class="signal-mark"></span> INSTITUTION / FIELD OPERATIONS</div>
+      <h1 class="title-wordmark">OUTLIERS</h1><p class="title-chapter">CHAPTER ONE <span>FIRST DAY</span></p>
+      <div class="title-actions" aria-label="Main menu">
+        <button id="continue-button" class="command-button primary"><span>Continue training</span><span class="chevron" aria-hidden="true">›</span></button>
+        <button id="start-button" class="command-button secondary"><span>Personnel</span><span class="chevron" aria-hidden="true">›</span></button>
+        <button class="command-button secondary" data-view="levels"><span>Operations</span><span class="chevron" aria-hidden="true">›</span></button>
+      </div>
+      <p class="build-tag">DEVELOPMENT REVIEW <span>•</span> L01</p>
+    </div>
+  </section>
+  <div class="command-top" aria-label="Command navigation">
+    <button class="back-button" data-view="home" aria-label="Back to title screen"><span aria-hidden="true">‹</span> Title</button>
+    <div class="wordmark">OUTLIERS<span> / CHAPTER ONE</span></div>
+    <div class="top-actions"><button class="text-nav" data-view="hr">Personnel</button><button class="text-nav" data-view="levels">Operations</button></div>
+  </div>
+  <section class="command-section personnel-section" data-screen="hr" hidden aria-label="Personnel allocation">
+    <div class="assignment-header"><div><span class="eyebrow">LEVEL 01 · TRAINING CELL</span><h1>Field Assignment</h1></div><div class="assignment-count"><span id="squad-count">3 / 3</span><span>PERSONNEL</span></div></div>
+    <div class="assignment-body">
+      <div class="lineup-stage" aria-label="Assigned personnel lineup">
+        <div class="stage-landmark" aria-hidden="true"><span>OUTLIERS</span><span>01</span></div>
+        <div id="selected-personnel" class="standing-lineup"></div>
+        <div class="stage-hint" id="selection-note" role="status">Tap a standing character to replace them</div>
+      </div>
+      <aside id="person-detail" class="character-inspector" aria-label="Selected character information"></aside>
+    </div>
+    <div class="personnel-dock">
+      <div class="dock-head"><div class="dock-heading"><strong>Personnel</strong><span id="personnel-totals"></span></div><div class="roster-filter"><input id="person-search" placeholder="Search" aria-label="Search personnel" autocomplete="off"><select id="person-filter" aria-label="Filter personnel"><option>Ready</option><option>All</option><option>Outliers</option><option>FMS</option><option>Held</option></select></div></div>
+      <div id="personnel-list" class="personnel-strip" aria-label="Candidate personnel"></div>
+      <div class="dock-deploy"><button id="deploy-button" class="command-button primary"><span>Enter training</span><span class="chevron" aria-hidden="true">›</span></button></div>
+    </div>
+  </section>
+  <section class="command-section operations-section" data-screen="levels" hidden aria-label="Operations plan">
+    <div class="assignment-header"><div><span class="eyebrow">CHAPTER ONE / OPERATION OVERVIEW</span><h1>Operations</h1></div><span id="level-count" class="eyebrow"></span></div>
+    <div class="operations-layout"><div id="level-list"></div><article id="level-detail" class="operation-inspector"></article></div>
+  </section>
 </main>
 <main id="app" aria-busy="true" hidden>
   <section id="stage" aria-label="Training facility battlefield">

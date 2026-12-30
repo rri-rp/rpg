@@ -207,3 +207,45 @@ test('Screen and Coverage expire at second subsequent own start and free layers 
   assert(b.layers.some(l=>l.hp===0));
  }
 });
+test('Reserve immediately retires on encounter victory, including test-only pending Checkmate',()=>{
+ for(const fixture of [false,true]){
+  const s=battle(names,{checkmatePolicy:fixture?'single-return-fixture':null});
+  act(s,'rook',fixture?'checkmate':'reserve','rook');
+  assert.equal(s.deployables[0].kind,'medical-station');
+  for(const e of s.units.filter(u=>u.team==='enemy'))e.hp=e.id==='striker1'?1:0;
+  const done=act(s,'rook','spatial-bolt','striker1');
+  assert.equal(s.outcome,'victory');
+  assert(!s.deployables.some(d=>d.kind==='medical-station'));assert(!get(s,'rook').status.checkmate);
+  assert(done.some(e=>e.type==='retire'));
+ }
+});
+test('A Stabilize-prevented 1 HP lethal strike does not suppress Bastion clean-interval layer recharge',()=>{
+ const s=battle();const b=get(s,'bastion');b.hp=1;b.turns=1;
+ b.layers.forEach(l=>l.hp=0);b.shield=0;b.personalDamaged=false;
+ act(s,'rook','stabilize','bastion');
+ // Run an actual hostile attack and then Bastion's next activation, not a fixture-only flag reset.
+ s.activeId='striker1';get(s,'striker1').energy=10;s.done=s.order.filter(id=>id!=='striker1'&&id!=='bastion');
+ const res=perform(s,'strike','bastion');
+ assert(res.ok);assert.equal(b.hp,1);assert.equal(s.activeId,'bastion');
+ assert.equal(b.shield,20);assert.equal(b.layers.filter(l=>l.hp===20).length,1);
+});
+test('Full Tension gains charges from Bulwark interceptions and caps at four, then releases once',()=>{
+ const s=battle();const t=get(s,'tensile'),r=get(s,'rook');
+ act(s,'tensile','full-tension','tensile');tick(s,'tensile','tensile-bulwark','rook');
+ attack(s,'striker1','rook');attack(s,'striker2','rook');assert.equal(t.status.tension.charge,2);
+ const before=get(s,'bulwark').hp;
+ tick(s,'tensile','smash','bulwark');assert.equal(r.hp,r.maxHp);assert(!t.status.tension);
+ assert.equal(get(s,'bulwark').hp,Math.max(0,before-28-30));
+ assert.equal(s.events.filter(e=>e.type==='tension-release').length,1);
+});
+test('Layer restoration events report actual repaired amount, not nominal full layer capacity',()=>{
+ const s=battle();const b=get(s,'bastion');
+ b.layers[0].hp=11;b.layers[1].hp=18;b.shield=69;
+ const ev=act(s,'bastion','reconstruct','bastion');
+ assert.equal(b.shield,80);
+ assert(ev.some(e=>e.type==='shield'&&e.actorId==='bastion'&&e.amount===11&&e.pool==='personal'));
+ b.turns=1;b.layers[0].hp=19;b.shield=79;b.personalDamaged=false;
+ s.activeId='mender';s.done=s.order.filter(id=>!['mender','bastion'].includes(id));
+ const round=perform(s,'mender-pulse','rook');assert(round.ok);assert.equal(s.activeId,'bastion');
+ assert(round.events.some(e=>e.type==='shield'&&e.actorId==='bastion'&&e.amount===1&&e.pool==='personal'));
+});
