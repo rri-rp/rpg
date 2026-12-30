@@ -110,7 +110,7 @@ function render(){
  $('#actor-name').textContent=current?.name||'Match complete';const action=actualAction(selected);
  cap(action? action.name+' — '+describe(action)+(rigForecast(state,action.id)?.primed?' · PRIMED':'')+(targets.length?(primaryTarget?' · choose a second target':' · choose target'):''):playing?(current.id==='grit'?'Rhythm '+(current.status.rhythm||0)+'/3'+(engagement(state)?' · Engaged with '+unit(engagement(state).target).name:' · Choose an action'):'Choose an action.'):state.outcome?'':current?.name+' is acting.');
  renderCandidatePreview();
- const rhythmRow=$('#grit-rhythm');rhythmRow.replaceChildren();
+ const rhythmRow=$('#grit-rhythm');rhythmRow.replaceChildren();rhythmRow.removeAttribute('aria-label');
  rhythmRow.hidden=!playing||!['grit','rook','tensile','bastion'].includes(current.id)&&!stagedTurn();let gritHud=gritFollowUp(state);
  if(!rhythmRow.hidden&&current.id==='grit'){
   const {rhythm,target,redline,fatigue}=gritHud;
