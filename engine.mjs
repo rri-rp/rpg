@@ -52,7 +52,7 @@ export function createBattle({heroIds=['kika','grit','protocol'],checkmatePolicy
  if(!Array.isArray(heroIds)||!selected.size||heroIds.length!==selected.size||heroIds.some(id=>!known.includes(id)))throw new Error('Invalid or duplicate staged hero');
  // Existing Level One order and lineup unchanged when no options are supplied.
  const enemyRows=opponents===null?null:opponents.map((o,i)=>{
-  const template=seed.find(row=>row[2]==='enemy'&&row[4]!==undefined&&row[5]===o.archetype);
+  const template=seed.find(row=>row[2]==='enemy'&&row[4]!==undefined&&(row[5]??row[0])===o.archetype);
   if(!template)throw new Error('Unknown opponent archetype');
   const count=opponents.filter(x=>x.archetype===o.archetype).length,ordinal=opponents.slice(0,i+1).filter(x=>x.archetype===o.archetype).length;
   return [o.id,o.archetype[0].toUpperCase()+o.archetype.slice(1)+(count>1?' '+ordinal:''),'enemy',template[3],template[4],o.archetype];
