@@ -83,9 +83,72 @@ export function applyDeadAir(s,source,target,choice){
 }
 export function candidateTurnEnd(s,u){
  if(u.externalEnergyGranted!==undefined)delete u.externalEnergyGranted;
- for(const key of ['insulate','ordinarySeal'])if(u.status[key]?.expiresAt<=u.turns)delete u.status[key];
+ for(const key of ['insulate','ordinarySeal','frost','movementLock','iceJam'])if(u.status[key]?.expiresAt<=u.turns)delete u.status[key];
 }
 export function candidateKO(s,u){
+ if(u.status.zeroHourSkip)emit(s,'skip-cancel-ko',find(s,u.status.zeroHourSkip.sourceId),u,{castRound:u.status.zeroHourSkip.castRound});
  if(u.externalEnergyGranted!==undefined)delete u.externalEnergyGranted;
- for(const key of ['insulate','ordinarySeal','channel'])delete u.status[key];
+ for(const key of ['insulate','ordinarySeal','channel','frost','movementLock','iceJam','zeroHourSkip','burn','bleed'])delete u.status[key];
+}
+
+// Follow-up resolution is explicitly tagged by call site, not inferred from damage mode.
+// Existing Light is currently the only production source. Native multihit attacks do not qualify.
+export function hasFollowUpOpportunity(u){
+ return !!(u?.hp&&(u.actions.some(a=>a.followUp===true)||
+ (u.status.light&&u.actions.some(a=>a.cost===0&&a.d>0&&!a.noBasicRefund))));
+}
+export function candidateCancelFollowup(s,source,target,packet={}){
+ // Reusable #22 and future resolver hook. The caller must explicitly declare a
+ // bonus packet; no inference from a native multihit, attack mode or ultimate.
+ if(packet.followUp!==true)return false;
+ const jam=source?.status.iceJam;
+ if(!jam)return false;
+ delete source.status.iceJam;
+ emit(s,'follow-up-cancel',find(s,jam.sourceId),source,{
+  intendedTargetId:target?.id,sourceAction:'ice-jam',
+  actionId:packet.actionId??s.events.find(e=>e.type==='action'&&e.actorId===source.id)?.actionId??null,
+  ...(packet.packetId?{packetId:packet.packetId}:{}),amount:packet.amount??null
+ });return true;
+}
+// Generic pending damaging tick contract for future sources. No damage is created by
+// Preserve or guessed from old burn/bleed marker objects. A source must explicitly
+// provide the scheduled flag, positive amount/count and next affected activation.
+const damagingTicks=(s,u)=>['burn','bleed'].flatMap(key=>{
+ const effect=u.status[key];
+ return effect?.scheduledTick===true&&Number.isInteger(effect.remaining)&&effect.remaining>0&&
+ Number.isFinite(effect.amount)&&effect.amount>0&&Number.isInteger(effect.nextAt)&&
+ !!find(s,effect.sourceId)?[{key,effect}]:[];
+}).sort((a,b)=>a.effect.nextAt-b.effect.nextAt||a.key.localeCompare(b.key));
+export function pendingDamageTick(s,u){
+ // Preserve defers the next eligible tick only, not a separately marked source.
+ const next=damagingTicks(s,u)[0];
+ return next&&!next.effect.deferred?next:null;
+}
+export function delayDamageTick(s,source,target){
+ const tick=pendingDamageTick(s,target);
+ if(!tick)return false;
+ tick.effect.deferred=true;
+ tick.effect.nextAt=Math.max(target.turns,tick.effect.nextAt)+1;
+ emit(s,'tick-deferred',source,target,{status:tick.key,remaining:tick.effect.remaining,nextAt:tick.effect.nextAt});
+ return true;
+}
+export function resolveDamageTicks(s,u,damage){
+ for(const {key,effect} of damagingTicks(s,u)){
+  if(!u.hp||!s.units.some(v=>v.hp&&v.team==='hero')||!s.units.some(v=>v.hp&&v.team==='enemy'))break;
+  if(effect.nextAt>u.turns)continue;
+  const source=find(s,effect.sourceId);
+  if(!source)continue;
+  emit(s,'damage-tick',source,u,{status:key,amount:effect.amount,remainingBefore:effect.remaining});
+  // Bookkeeping first so KO cleanup cannot resurrect the tick. No preserved count
+  // loss until the scheduled packet resolves. Old marker-only statuses never tick.
+  effect.remaining--;effect.deferred=false;effect.nextAt=u.turns+1;
+  if(!effect.remaining)delete u.status[key];
+  damage(s,source,u,effect.amount,'tick',{singleTarget:false,noRoute:true,noCounter:true});
+ }
+}
+export function consumeZeroHourSkip(s,u){
+ if(!u.status.zeroHourSkip)return false;
+ const token=u.status.zeroHourSkip;delete u.status.zeroHourSkip;
+ emit(s,'zero-hour-skip',find(s,token.sourceId),u,{overlapStun:!!u.status.stun,castRound:token.castRound});
+ return true;
 }
