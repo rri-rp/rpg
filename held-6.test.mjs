@@ -15,7 +15,7 @@ function construct(s,{kind='guard',targetId='striker1',hp=25,ownerId='mender',te
 test('Held-6 neutral 66 HP/7 initiative, exact IDs/costs, explicit opt-in, no HR approval or default change, incompatible script gated',()=>{
  assert.throws(()=>createBattle({heroIds:[H,'grit','kika']}));
  assert.throws(()=>createBattle({heroIds:[H,H],candidateIds:[H]}));
- assert.throws(()=>createBattle({heroIds:[H],candidateIds:[H,'held-14']}));
+ assert.throws(()=>createBattle({heroIds:[H],candidateIds:[H,'held-13']}));
  assert.throws(()=>fresh([H],{candidatePolicy:{zeroHour:false,zeroHourReason:'scripted transition'}}),/scripted transition/);
  assert.equal(createBattle().units.length,7);
  assert.equal(personnel.find(p=>p.id===H).workingKitApproved,false);

@@ -18,7 +18,7 @@ const loss=(before,u)=>before-u.hp;
 test('Held-5 explicit gate, stable neutral stats and exact six actions, HR/default unchanged',()=>{
  assert.throws(()=>createBattle({heroIds:[H,'grit','kika']}));
  assert.throws(()=>createBattle({heroIds:[H,H],candidateIds:[H]}));
- assert.throws(()=>createBattle({heroIds:[H],candidateIds:[H,'held-14']}));
+ assert.throws(()=>createBattle({heroIds:[H],candidateIds:[H,'held-13']}));
  const s=fresh(),h=get(s,H);
  assert.deepEqual([h.name,h.hp,h.initiative],['Held slot 5',100,8]);
  assert.deepEqual(h.actions.map(x=>[x.id,x.cost]),[['b',0],['s1',2],['s2',3],['s3',3],['s4',5],['u',10]].map(([k,c])=>[a(k),c]));

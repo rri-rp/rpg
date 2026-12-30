@@ -101,11 +101,11 @@ export function candidateCancelFollowup(s,source,target,packet={}){
  // Reusable #22 and future resolver hook. The caller must explicitly declare a
  // bonus packet; no inference from a native multihit, attack mode or ultimate.
  if(packet.followUp!==true)return false;
- const jam=source?.status.iceJam;
- if(!jam)return false;
- delete source.status.iceJam;
+ const key=source?.status.iceJam?'iceJam':source?.status.firebreak?'firebreak':null;
+ if(!key)return false;
+ const jam=source.status[key];delete source.status[key];
  emit(s,'follow-up-cancel',find(s,jam.sourceId),source,{
-  intendedTargetId:target?.id,sourceAction:'ice-jam',
+  intendedTargetId:target?.id,sourceAction:key==='iceJam'?'ice-jam':'firebreak',
   actionId:packet.actionId??s.events.find(e=>e.type==='action'&&e.actorId===source.id)?.actionId??null,
   ...(packet.packetId?{packetId:packet.packetId}:{}),amount:packet.amount??null
  });return true;
