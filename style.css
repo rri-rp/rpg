@@ -100,5 +100,3 @@ footer{min-height:0;height:auto;padding:0 1.5cqw 1cqh;display:grid;grid-template
 .redline-active .sprite{filter:drop-shadow(0 0 6px #ea573d)}
 .chip.queue-delay{outline:2px solid #ff9f6b;outline-offset:-2px}
 @media(prefers-reduced-motion:reduce){.combat-cue,.sprite{animation:none}.combat-cue{opacity:1}}
-.action-short{position:absolute;left:0;right:0;bottom:0;font-size:clamp(7px,1.8cqh,10px);padding:2px 1px;background:#16243eee;text-align:center;line-height:1;pointer-events:none}.action:has(.action-short) .cost{top:1px;bottom:auto}
-.shield-label{font-weight:900;color:#cff9ff;background:#1f6287;font-size:clamp(9px,2cqh,13px);padding:1px 4px;line-height:1;border-radius:2px}

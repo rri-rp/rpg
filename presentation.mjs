@@ -33,36 +33,22 @@ function developmentUnitArt(u){
  const fill=m?'#759b91':b?'#7e7686':'#8b6650';
  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 170"><g stroke="#121a20" stroke-width="4" stroke-linejoin="round" transform="translate(${50-50*w} ${m?25:0}) scale(${w} ${m?.85:1})"><path fill="#32414e" d="M32 95h36v29l12 34H61l-12-32-10 32H21l6-33z"/><path fill="${fill}" d="M28 48l-17 12-4 37 15 8 12-40m39-17 16 12 4 37-15 8-11-40"/><path fill="${fill}" d="${torso}"/><path fill="#e6a564" d="M30 62h35l-4 8H33z"/><path fill="#3a4b59" d="M36 20h29l9 13-8 16H38l-11-12z"/><path fill="${m?'#c2ffdb':'#ffe1a9'}" d="M32 31h34l-5 7H36z"/><path fill="#c2b3a1" d="M39 74h22v16H39z"/><path stroke="#e5a969" d="M13 80l9 3m64-3-9 3"/></g></svg>`);
 }
-export function unitArt(u){if(u.team==='hero'&&!ART[u.id])return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 170"><rect x="24" y="45" width="52" height="65" fill="#263448" stroke="#eb7c38" stroke-width="3"/><circle cx="50" cy="29" r="16" fill="#263448" stroke="#eb7c38" stroke-width="3"/><path d="M34 110v46M66 110v46" stroke="#263448" stroke-width="15"/><text x="50" y="75" fill="#fff" font-family="sans-serif" font-size="18" text-anchor="middle">${u.name.split(' ').map(x=>x[0]).slice(0,2).join('')}</text><text x="50" y="93" font-size="8" fill="#fff" text-anchor="middle">TEMP</text></svg>`);return hasReviewArt?ROOT+'visual-refinement/'+ART[u.id]+'.webp':developmentUnitArt(u)}
+export function unitArt(u){return hasReviewArt?ROOT+'visual-refinement/'+ART[u.id]+'.webp':developmentUnitArt(u)}
 export function statusMarks(u){
  const s=u.status||{},a=[];
- if(s.castle)a.push(['speed-lines','Castle: next attack evade']);
- if(s.triage)a.push(['heal-sparkle','Triage mitigation']);
- if(s.stabilize)a.push(['deploy-ring','Stabilize: prevent lethal']);
- if(s.harden)a.push(['damping-ring','Harden']);
- if(s.tensileGuard)a.push(['shield-pulse','Bulwark interception']);
- if(s.rebound)a.push(['impact-burst','Rebound']);
- if(s.tension)a.push(['grit-redline','Full Tension · '+s.tension.charge]);
- if(s.coverage)a.push(['damping-ring','Coverage pool · '+s.coverage.hp]);
- if(s.bastionShield)a.push(['shield-pulse','Temporary ally shield']);
- if(s.interposeWard)a.push(['constriction-bands','Interpose control ward']);
- if(s.evade)a.push(['speed-lines','Evade next direct attack']);
- if(s.plateGuard)a.push(['shield-pulse','Plate Guard '+s.plateGuard.hp]);
- if(s.circuit)a.push(['grit-redline','Full Circuit · '+s.circuit]);
- if(s.overheat)a.push(['chevron-drag','Overheat']);
  if(s.light)a.push(['chevron-light','Light']);
  if(s.ini<0)a.push(['chevron-drag','Delayed initiative']);
  if(s.ini>0)a.push(['chevron-light','Next-round initiative']);
  if(s.protection)a.push(['damping-ring','Protection']);
  if(s.borrow)a.push(['constriction-bands','Movement specials restricted']);
  if(s.clinch)a.push(['grapple-lock','Clinch']);
- if(s.pursuit||s.commitment)a.push(['speed-lines','Engaged']);
- if(s.taunt)a.push(['grit-taunt','Taunted']);
+ if(s.pursuit||s.commitment)a.push(['grapple-lock','Engaged']);
+ if(s.taunt)a.push(['grapple-lock','Taunted']);
  if(s.regen)a.push(['heal-sparkle','Regeneration']);
  if(s.controlWard)a.push(['shield-pulse','Control ward']);
  if(s.stun)a.push(['impact-burst','Stunned']);
- if(s.redline)a.push(['grit-redline','Redline: '+s.redline+' activations left']);
- if(s.fatigue)a.push(['chevron-drag','Fatigue: +2 EN this activation']);
+ if(s.redline)a.push(['open-field','Redline: '+s.redline+' activations left']);
+ if(s.fatigue)a.push(['speed-lines','Fatigue: +2 EN this activation']);
  return a;
 }
 
@@ -74,7 +60,7 @@ export function engagement(state){
 }
 export function visualPosition(state,id){
  const link=id==='grit'?engagement(state):null;
- const u=state.units.find(x=>x.id===id);const heroIndex=state.heroSlots?state.heroSlots.indexOf(id):state.units.filter(x=>x.team==='hero').findIndex(x=>x.id===id);const x=u?.team==='hero'?[8.8,23.6,37.5][heroIndex]:MARKS[id];return link?{x:MARKS[link.target]-(link.target==='bulwark'?12:9.3),bottom:17.5,link}: {x:x??34,bottom:20.3,link:null};
+ return link?{x:MARKS[link.target]-(link.target==='bulwark'?12:9.3),bottom:17.5,link}: {x:MARKS[id],bottom:20.3,link:null};
 }
 export function gritPose(state){
  const link=engagement(state);
