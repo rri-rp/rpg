@@ -58,6 +58,7 @@ function makeActor(u,targets){
  if(state.activeId===u.id||targets.includes(u.id))b.append(img(ROOT+'ui/'+(targets.includes(u.id)?'target-ring':'active-ring')+'.svg','ground-ring'));
  if(state.activeId===u.id||targets.includes(u.id)||u.id.startsWith('held-'))b.append(n('span','unit-name',u.name));
  const persistent=n('span','persist');
+ if(u.status.predictedBy)b.append(n('span','engagement-label','READ · '+u.status.predictedBy.kind.toUpperCase()));
  if(u.status.protection)persistent.append(img(fxPath('damping-ring'),'persist-ring'));
  if(u.status.borrow)persistent.append(img(fxPath('constriction-bands'),'persist-band'));
  if(u.status.clinch)persistent.append(img(fxPath('grapple-lock'),'persist-lock'));
@@ -122,6 +123,7 @@ function render(){
   if(stagedTurn()){
    rhythmRow.append(n('span','rhythm-label','MECHANICS STAGED · STANDARD'));
    if(current.id==='held-5')rhythmRow.append(n('strong','','Injury '+held5InjuryStage(current)+(current.status.injurySuppressed?' · suppressed':'')));
+   if(current.id==='held-15')rhythmRow.append(n('strong','','Charges '+(current.status.predictionCharges??0)+'/3'+(current.status.predictionRead?' · '+current.status.predictionRead.kind.toUpperCase()+' on '+unit(current.status.predictionRead.targetId)?.name:'')));
    if(current.id==='held-6')rhythmRow.append(n('strong','',state.candidateUltimateSpent?.includes(current.id)?'Zero Hour spent':'Zero Hour available once'));
    if(current.externalEnergyGranted)rhythmRow.append(n('strong','','External EN '+current.externalEnergyGranted+'/2'));
   }else showReadyStatus(rhythmRow,current);
@@ -257,6 +259,10 @@ async function play(events,before,run){
   else if(e.type==='evaded'){cue(id,'EVADED');await burst('speed-lines',id,80,200)}
   else if(['shield','shield-absorb','shield-damage','guard-absorb','plate-break','shield-regen','shield-only-impact','control-block'].includes(e.type)){cue(id,e.type.replaceAll('-',' ').toUpperCase());await burst('shield-pulse',id,88,160)}
   else if(['tension-charge','tension-release','stabilize','counter','checkmate-return'].includes(e.type)){cue(id,e.type.replaceAll('-',' ').toUpperCase());await burst(e.type==='counter'?'impact-burst':'open-field',id,70,170)}
+  else if(e.type==='prediction-set'){cue(id,'READ · '+e.prediction.toUpperCase());await burst('chevron-drag',id,74,170)}
+  else if(e.type==='prediction-resolved'){cue(id,e.correct?'READ CORRECT':'READ WRONG');await burst(e.correct?'chevron-light':'chevron-drag',id,74,180)}
+  else if(e.type==='prediction-charge'&&e.amount){cue(id,'+'+e.amount+' CHARGE');await burst('grit-redline',id,70,160)}
+  else if(e.type==='prediction-spent'&&e.amount){cue(id,String(e.amount)+' CHARGE');await burst('grit-redline',id,70,160)}
   else if(e.type==='energy-grant'){cue(id,'+'+e.amount+' EN');await burst('chevron-light',id,74,165)}
   else if(['cleanse','ward','insulate-block','boon-stripped','seal','channel-cancel','frost','bind','ice-jam','tick-deferred','zero-hour','skip-scheduled','zero-hour-skip','cataclysm','open-guard','open-guard-counter','open-guard-intercept','head-on-commitment','engagement-release','follow-up-cancel'].includes(e.type)){
    const label=e.type==='cleanse'?'CLEANSE':e.type==='ward'?'INSULATE':e.type==='skip-scheduled'?'SKIP ROUND '+e.nextRound:e.type.replaceAll('-',' ').toUpperCase();
