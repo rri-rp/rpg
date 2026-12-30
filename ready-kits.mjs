@@ -1,3 +1,4 @@
+import {applyTaggedNegative} from './candidate-status.mjs';
 import {applyInitiativeModifier} from './combat-initiative.mjs';
 // Staging fixtures only. Dec 17 working kits, NOT final balance / art / release.
 // Numeric HP and initiative for sequencing are provisional; Rook HP inherited from draft;
@@ -233,7 +234,7 @@ export function readyAction(s,u,t,a,damageResult,helpers){
   case'checkmate':{const station=ownStation(s,u)||presentConstruct(s,u,'medical-station',35);u.status.checkmate={stationId:station.id,until:s.round+1,pending:s.units.filter(v=>v.team===u.team&&v.id!==u.id&&!v.hp).map(v=>v.id),used:[]};break;}
   case'elastic-chain':if(damageResult?.amount>0)addCharge(s,u,1);break;
   case'harden':delete u.status.tensileGuard;u.status.harden={ownerId:u.id,expiresAt:expiresAt(u)};break;
-  case'smash':if(damageResult?.amount>0){addCharge(s,u,2);const recipient=damageResult.target;if(living(recipient)&&!recipient.kind&&!readyControlBlocked(s,u,recipient,'initiative-delay'))applyInitiativeModifier(recipient,-2);}break;
+  case'smash':if(damageResult?.amount>0){addCharge(s,u,2);const recipient=damageResult.target;if(living(recipient)&&!recipient.kind&&!readyControlBlocked(s,u,recipient,'initiative-delay'))applyTaggedNegative(s,u,recipient,'scheduled-delay',()=>applyInitiativeModifier(recipient,-2));}break;
   case'tensile-bulwark':delete u.status.harden;u.status.tensileGuard={targetId:t.id,charges:2,expiresAt:expiresAt(u)};break;
   case'rebound':u.status.rebound={expiresAt:expiresAt(u)};break;
   case'full-tension':u.status.tension={charge:0,dischargeAt:expiresAt(u,2)};break;
