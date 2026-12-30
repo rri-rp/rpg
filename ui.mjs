@@ -6,7 +6,7 @@ import {candidateDisabledReason,candidatePlan} from './candidate-review.mjs';
 import {ROOT,ART,MARKS,HEIGHTS,FX,iconPath,fxPath,allAssets,sceneryPaths,unitArt,statusMarks,visualPosition,gritPose,poseArt,engagement,gritFollowUp} from './presentation.mjs';
 const $=s=>document.querySelector(s),stage=$('#stage'),actors=$('#actors'),fx=$('#fx');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let state,selected=null,busy=false,epoch=0,speed=1,activeSquad=null,primaryTarget=null,stagedTarget=null;
+let state,selected=null,busy=false,epoch=0,speed=1,activeSquad=null,activeLevel=null,resultAnnounced=false,primaryTarget=null,stagedTarget=null;
 const wait=ms=>new Promise(r=>setTimeout(r,reduce.matches?Math.min(20,ms):ms/speed));
 const n=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x};
 const img=(src,cls='',alt='')=>{const x=n('img',cls);x.src=src;x.alt=alt;x.draggable=false;return x};
@@ -131,7 +131,10 @@ function render(){
  for(let i=0;i<10;i++)$('#energy').append(n('i',i<current.energy?(selected&&i>=current.energy-cost?'spend':'filled'):''));
  $('#energy').setAttribute('aria-label',current.energy+' out of 10 energy');$('#energy-text').textContent=current.energy+' / 10 EN';
  }else{$('#energy-text').textContent='';for(let i=0;i<6;i++)$('#actions').append(n('span','action empty'))}
- $('#end').hidden=!state.outcome;if(state.outcome){const b=n('button','','Play again');b.onclick=restart;$('#end').replaceChildren(n('strong','',state.outcome),b)}
+ $('#end').hidden=!state.outcome;if(state.outcome){
+  if(!resultAnnounced&&activeLevel===1){resultAnnounced=true;window.dispatchEvent(new CustomEvent('outliers:level-result',{detail:{levelId:activeLevel,outcome:state.outcome}}))}
+  const b=n('button','','Replay level');b.onclick=restart;const menu=n('button','','Campaign');menu.onclick=()=>$('#menu-back').click();$('#end').replaceChildren(n('strong','',state.outcome),b,menu)
+ }
 }
 function renderCandidatePreview(){
  const panel=$('#candidate-preview'),controls=$('#candidate-controls'),lines=$('#candidate-preview-lines');
@@ -292,8 +295,8 @@ async function commit(action,id,secondaryId){
  if(run===epoch){busy=false;render();if(r.ok)await cycle(run);else cap('Action unavailable. Choose another.')}
 }
 function choose(id){if(busy)return;if(!selected){const u=unit(id);if(u){const marks=statusMarks(u).map(x=>x[1]);cap(u.name+' · '+u.hp+'/'+u.maxHp+' HP'+(u.maxShield!=null?' · '+(u.shield??0)+' SH':'')+(u.status.bastionShield?' · '+u.status.bastionShield.hp+' temp SH':'')+(u.energy!=null?' · '+u.energy+' EN':'')+(marks.length?' · '+marks.join(', '):''));}return;}if(!allowed().includes(id)){cap('Choose a highlighted target.');return}if(stagedTurn()){stagedTarget=id;render();return}if(primaryTarget){void commit(selected,primaryTarget,id);return}if(legalSecondaryTargets(state,selected,id).length){primaryTarget=id;render();return}void commit(selected,id)}
-function restart(){epoch++;state=createReviewBattle(activeSquad??DEFAULT_SQUAD);selected=null;primaryTarget=null;stagedTarget=null;busy=false;fx.replaceChildren();render();void cycle(epoch)}
-window.addEventListener('outliers:launch',event=>{activeSquad=event.detail.heroIds;restart()});window.addEventListener('outliers:leave',()=>{epoch++;busy=false;selected=null;primaryTarget=null;stagedTarget=null;fx.replaceChildren()});
+function restart(){if(activeLevel!==1||!activeSquad)return;epoch++;resultAnnounced=false;state=createReviewBattle(activeSquad??DEFAULT_SQUAD);selected=null;primaryTarget=null;stagedTarget=null;busy=false;fx.replaceChildren();render();void cycle(epoch)}
+window.addEventListener('outliers:launch',event=>{if(event.detail.levelId!==1)return;activeLevel=event.detail.levelId;activeSquad=event.detail.heroIds;restart()});window.addEventListener('outliers:leave',()=>{epoch++;activeLevel=null;busy=false;selected=null;primaryTarget=null;stagedTarget=null;fx.replaceChildren()});
 $('#reset').onclick=restart;$('#speed').onclick=()=>{speed=speed===1?2:1;$('#speed').textContent=speed+'×'};stage.onclick=e=>{if(e.target===stage||e.target.closest('.scenery')){selected=null;primaryTarget=null;stagedTarget=null;render()}};
 async function preload(path){for(let i=0;i<2;i++){try{await new Promise((ok,no)=>{const i=new Image();i.onload=ok;i.onerror=no;i.src=path});return true}catch{}}return false}
 async function start(){let done=0,failed=0;await Promise.all(allAssets.map(async p=>{if(!await preload(p))failed++;done++;$('#load-fill').style.width=(100*done/allAssets.length)+'%';$('#load-text').textContent=done+' / '+allAssets.length+' assets'}));$('#loading').hidden=true;$('#app').setAttribute('aria-busy','false');initShell();if(failed)console.warn(failed+' visual asset(s) unavailable — review mode.')}
