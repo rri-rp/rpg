@@ -11,9 +11,9 @@
       <div class="title-actions" aria-label="Main menu">
         <button id="continue-button" class="command-button primary"><span>Start campaign</span><span class="chevron" aria-hidden="true">›</span></button>
         <button id="start-button" class="command-button secondary"><span>Personnel</span><span class="chevron" aria-hidden="true">›</span></button>
-        
+        <button id="training-button" class="command-button secondary"><span>Training room</span><span class="chevron" aria-hidden="true">›</span></button>
       </div>
-      <p class="build-tag">DEVELOPMENT REVIEW R4 <span>•</span> L01</p>
+      <p class="build-tag">DEVELOPMENT REVIEW R5 <span>•</span> L01</p>
     </div>
   </section>
   <div class="command-top" aria-label="Command navigation">
@@ -40,6 +40,10 @@
   <section class="command-section operations-section" data-screen="levels" hidden aria-label="Campaign level selection">
     <div class="assignment-header"><div><span class="eyebrow">CHAPTER ONE / SELECT YOUR NEXT MISSION</span><h1>Campaign</h1></div><span id="level-count" class="eyebrow"></span></div>
     <div class="operations-layout"><div class="campaign-board"><div class="campaign-legend"><span><i class="legend-ready"></i> Available</span><span><i class="legend-cleared"></i> Cleared</span><span><i class="legend-locked"></i> Locked</span></div><div id="level-list" aria-label="All 30 campaign levels"></div><p class="campaign-board-note">Advance sequentially as encounters are implemented.</p></div><article id="level-detail" class="operation-inspector" aria-live="polite"></article></div>
+  </section>
+  <section class="command-section operations-section" data-screen="training" hidden aria-label="Training setup">
+   <div class="assignment-header"><div><span class="eyebrow">PRACTICE / INDEPENDENT OF CAMPAIGN</span><h1>Training room</h1></div><span class="eyebrow">SOLO TEST</span></div>
+   <div class="operations-layout"><article class="operation-inspector"><span class="eyebrow">TRAINING FACILITY</span><h2>One-on-one drill</h2><p>One eligible fighter versus an existing Striker. Defeat the opponent, restart or change personnel without changing your campaign save.</p><p id="training-note" class="muted">Independent practice; no story clear, reward or unlock.</p></article><article class="operation-inspector"><label for="training-hero" class="eyebrow">SELECT FIGHTER</label><select id="training-hero" aria-label="Training fighter"></select><p class="muted">Opponent: Striker · Elimination</p><button id="training-start" class="command-button primary">Start practice</button></article></div>
   </section>
 </main>
 <main id="app" aria-busy="true" hidden>

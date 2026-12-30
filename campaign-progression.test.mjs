@@ -51,6 +51,6 @@ test('campaign wiring: title opens map, only selected level can launch; all lock
  const shell=readFileSync(new URL('./shell.mjs',import.meta.url),'utf8'),ui=readFileSync(new URL('./ui.mjs',import.meta.url),'utf8'),html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
  assert.match(html,/Start campaign/);assert.match(html,/All 30 campaign levels/);
  assert.match(shell,/continue-button'\)\.onclick=\(\)=>openLevels\(true\)/);assert.match(shell,/b\.disabled=state==='locked'/);assert.match(shell,/if\(selectedLevel===null\)\{openLevels\(true\);return\}/);
- assert.match(shell,/if\(!canLaunch\(selectedLevel,squad,progress\)\|\|isPending\(\)\)return/);assert.match(shell,/outliers:launch.*levelId:activeLevel/);assert.match(shell,/outliers:level-result/);
- assert.match(ui,/if\(event\.detail\.levelId!==1\)return/);assert.match(ui,/outliers:level-result/);assert.match(ui,/menu\.onclick=\(\)=>\$\('#menu-back'\)\.click\(\)/);
+ assert.match(shell,/if\(!canLaunch\(selectedLevel,squad,progress\)\|\|isPending\(\)\)return/);assert.match(shell,/outliers:launch.*detail:run/);assert.match(shell,/outliers:level-result/);
+ assert.match(ui,/validated=validateEncounter\(spec\)/);assert.match(ui,/outliers:level-result/);assert.match(ui,/menu\.onclick=\(\)=>\$\('#menu-back'\)\.click\(\)/);
 });

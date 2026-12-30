@@ -125,3 +125,6 @@
 .campaign-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .campaign-actions .command-button{flex:1;min-width:115px;white-space:nowrap;font-size:13px!important}
 @media(max-height:520px) and (orientation:landscape){.campaign-actions{gap:4px}.campaign-actions .command-button{min-width:100px;font-size:12px!important;padding:5px 7px}}
+
+#training-hero{min-height:44px;max-width:100%;width:100%;padding:10px;background:#17232d;color:#fff;border:1px solid #b36c3b;font:inherit}
+[data-screen="training"] .operations-layout{align-items:start}

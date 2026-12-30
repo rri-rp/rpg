@@ -1,10 +1,13 @@
 import {personnel, levels, DEFAULT_SQUAD, SQUAD_SIZE, byId, isReviewPlayable, validSquad, canLaunch, recoverSelection, PROGRESS_KEY, emptyProgress, recoverProgress, levelState, recordLevelOutcome} from './campaign.mjs';
+import {campaignEncounter,trainingEncounter,createRunGate} from './encounter.mjs';
 import {hasReviewArt,standingArt} from './review-art.mjs';
 import {developmentCandidateArt} from './presentation.mjs';
 const $=id=>document.getElementById(id);
 const FRAME='outliers-review-personnel-v1';
 const artIds=new Set(standingArt);
 const artHeight={kika:.87,grit:1,protocol:.95};
+const runs=createRunGate();
+let trainingHero='kika';
 let root, app, squad=DEFAULT_SQUAD.slice(), filter='Ready', query='', slot=0, focused=DEFAULT_SQUAD[0], selectedLevel=null, activeLevel=null, progress=emptyProgress(), lastOutcome=null;
 const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x};
 const btn=(text,fn,cls='command-button')=>{const x=el('button',cls,text);x.type='button';x.onclick=fn;return x};
@@ -113,13 +116,24 @@ function renderLevels(){
 }
 function openLevels(reset=false){focused=squad[slot];if(reset)selectedLevel=null;app.hidden=true;root.hidden=false;page('levels');renderLevels()}
 function openHR(){focused=squad[slot];filter='Ready';query='';$('person-filter').value=filter;$('person-search').value='';page('hr');renderHR()}
+function dispatchRun(run){
+ if(!run)return;
+ activeLevel=run.spec.levelId;root.hidden=true;app.hidden=false;
+ window.dispatchEvent(new CustomEvent('outliers:launch',{detail:run}));
+}
+function openTraining(){focused=squad[slot];app.hidden=true;root.hidden=false;page('training');
+ const select=$('training-hero');select.replaceChildren();
+ for(const p of personnel.filter(x=>x.reviewPlayable)) {const option=el('option','',p.name+' · '+p.role);option.value=p.id;select.append(option)}
+ select.value=trainingHero;
+ if(!select.value)select.value='kika';trainingHero=select.value;
+}
+function launchTraining(){try{const spec=trainingEncounter([trainingHero]);dispatchRun(runs.begin(spec))}catch(e){$('training-note').textContent=e.message}}
 function launch(){
  if(selectedLevel===null){openLevels(true);return}
  if(!canLaunch(selectedLevel,squad,progress)||isPending())return;
- activeLevel=selectedLevel;persist();root.hidden=true;app.hidden=false;
- window.dispatchEvent(new CustomEvent('outliers:launch',{detail:{heroIds:squad.slice(),levelId:activeLevel}}));
+ const spec=campaignEncounter(squad,selectedLevel);persist();dispatchRun(runs.begin(spec));
 }
-export function goHome(){focused=squad[slot];selectedLevel=null;activeLevel=null;app.hidden=true;root.hidden=false;page('home')}
+export function goHome(){runs.leave();focused=squad[slot];selectedLevel=null;activeLevel=null;app.hidden=true;root.hidden=false;page('home')}
 export function initShell(){
  root=$('command');app=$('app');
  try{squad=recoverSelection(localStorage.getItem(FRAME));progress=recoverProgress(localStorage.getItem(PROGRESS_KEY))}catch{squad=DEFAULT_SQUAD.slice();progress=emptyProgress()}
@@ -127,12 +141,14 @@ export function initShell(){
  root.style.setProperty('--facility',`url("${asset(hasReviewArt?'./assets/visual-refinement/facility.webp':'./assets/environments/training-facility/bg-mid.svg')}")`);
  $('title-lineup').onerror=()=>{$('title-lineup').hidden=true};if(artIds.has('title'))$('title-lineup').src=asset('./assets/personnel/title.webp');else $('title-lineup').hidden=true;
  for(const b of root.querySelectorAll('[data-view]'))b.onclick=()=>{if(b.dataset.view==='home')goHome();else if(b.dataset.view==='hr')openHR();else openLevels()};
+ $('training-button').onclick=openTraining;$('training-start').onclick=launchTraining;$('training-hero').onchange=e=>{trainingHero=e.target.value};
  $('start-button').onclick=openHR;$('continue-button').onclick=()=>openLevels(true);$('deploy-button').onclick=launch;
- $('menu-back').onclick=()=>{window.dispatchEvent(new Event('outliers:leave'));activeLevel=null;openLevels()};
+ $('menu-back').onclick=()=>{const mode=runs.active?.spec.mode;runs.leave();window.dispatchEvent(new Event('outliers:leave'));activeLevel=null;if(mode==='training')openTraining();else openLevels()};
+ window.addEventListener('outliers:restart',()=>dispatchRun(runs.restart()));
  window.addEventListener('outliers:level-result',event=>{
-  const {levelId,outcome}=event.detail??{};
-  if(activeLevel===null||levelId!==activeLevel||!['victory','defeat'].includes(outcome))return;
-  lastOutcome=outcome;progress=recordLevelOutcome(progress,levelId,outcome);persistProgress();
+  const r=runs.consume(event.detail);
+  if(!r||r.spec.mode!=='campaign')return;
+  lastOutcome=r.outcome;progress=recordLevelOutcome(progress,r.spec.levelId,r.outcome);persistProgress();
  });
  $('person-search').addEventListener('input',e=>{query=e.target.value;renderRoster()});$('person-filter').addEventListener('change',e=>{filter=e.target.value;renderRoster()});
  goHome();

@@ -1,13 +1,15 @@
 import {legalTargets,perform,enemyTurn,actionCost,rigForecast,legalSecondaryTargets,canPass,canRetreat,retreat} from './engine.mjs';
 import {initShell} from './shell.mjs';
-import {createReviewBattle,DEFAULT_SQUAD} from './campaign.mjs';
+import {validateEncounter,createEncounterBattle} from './encounter.mjs';
 import {held5InjuryStage} from './held-5.mjs';
 import {candidateDisabledReason,candidatePlan} from './candidate-review.mjs';
 import {ROOT,ART,MARKS,HEIGHTS,FX,iconPath,fxPath,allAssets,sceneryPaths,unitArt,statusMarks,visualPosition,gritPose,poseArt,engagement,gritFollowUp} from './presentation.mjs';
 const $=s=>document.querySelector(s),stage=$('#stage'),actors=$('#actors'),fx=$('#fx');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let state,selected=null,busy=false,epoch=0,speed=1,activeSquad=null,activeLevel=null,resultAnnounced=false,primaryTarget=null,stagedTarget=null;
-const wait=ms=>new Promise(r=>setTimeout(r,reduce.matches?Math.min(20,ms):ms/speed));
+let state,selected=null,busy=false,epoch=0,speed=1,activeRun=null,resultAnnounced=false,primaryTarget=null,stagedTarget=null;
+const pendingWaits=new Map();
+const wait=ms=>new Promise(resolve=>{const id=setTimeout(()=>{pendingWaits.delete(id);resolve()},reduce.matches?Math.min(20,ms):ms/speed);pendingWaits.set(id,resolve)});
+function invalidateRun(){epoch++;for(const [id,resolve] of pendingWaits){clearTimeout(id);resolve()}pendingWaits.clear();for(const a of stage.getAnimations({subtree:true}))a.cancel();fx.replaceChildren();}
 const n=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x};
 const img=(src,cls='',alt='')=>{const x=n('img',cls);x.src=src;x.alt=alt;x.draggable=false;return x};
 const unit=id=>state.units.find(x=>x.id===id)||state.deployables.find(x=>x.id===id);
@@ -132,8 +134,8 @@ function render(){
  $('#energy').setAttribute('aria-label',current.energy+' out of 10 energy');$('#energy-text').textContent=current.energy+' / 10 EN';
  }else{$('#energy-text').textContent='';for(let i=0;i<6;i++)$('#actions').append(n('span','action empty'))}
  $('#end').hidden=!state.outcome;if(state.outcome){
-  if(!resultAnnounced&&activeLevel===1){resultAnnounced=true;window.dispatchEvent(new CustomEvent('outliers:level-result',{detail:{levelId:activeLevel,outcome:state.outcome}}))}
-  const b=n('button','','Replay level');b.onclick=restart;const menu=n('button','','Campaign');menu.onclick=()=>$('#menu-back').click();$('#end').replaceChildren(n('strong','',state.outcome),b,menu)
+  if(!resultAnnounced&&activeRun){resultAnnounced=true;const {spec,runId}=activeRun;window.dispatchEvent(new CustomEvent('outliers:level-result',{detail:{runId,mode:spec.mode,levelId:spec.levelId,outcome:state.outcome,koHeroIds:state.units.filter(u=>u.team==='hero'&&!u.hp).map(u=>u.id)}}))}
+  const b=n('button','',activeRun?.spec.mode==='training'?'Repeat practice':'Replay level');b.onclick=restart;const menu=n('button','',activeRun?.spec.mode==='training'?'Training setup':'Campaign');menu.onclick=()=>$('#menu-back').click();$('#end').replaceChildren(n('strong','',state.outcome),b,menu)
  }
 }
 function renderCandidatePreview(){
@@ -146,11 +148,11 @@ function renderCandidatePreview(){
    lines.replaceChildren();for(const a of u.actions){const reason=candidateDisabledReason(state,a);lines.append(n('p','',''+a.name+': '+(reason||'available')))}panel.hidden=false;$('#candidate-preview-title').textContent='Kit availability';$('#candidate-confirm').hidden=true;
   };controls.append(reasonButton);
  }
- if(canPass(state)&&stagedTurn()){
+ if(canPass(state)&&(stagedTurn()||state.encounterMode==='training')){
   const pass=n('button','review-control','Pass');pass.onclick=()=>commit('pass',u.id);controls.append(pass);
  }
  if(canRetreat(state)){
-  const retreatButton=n('button','review-control','Retreat');retreatButton.onclick=()=>{if(window.confirm('Retreat and end this battle as a defeat?')){epoch++;const r=retreat(state,{confirm:true});if(r.ok){selected=null;stagedTarget=null;primaryTarget=null;busy=false;render();}}};controls.append(retreatButton);
+  const retreatButton=n('button','review-control','Retreat');retreatButton.onclick=()=>{if(window.confirm('Retreat and end this battle as a defeat?')){invalidateRun();const r=retreat(state,{confirm:true});if(r.ok){selected=null;stagedTarget=null;primaryTarget=null;busy=false;render();}}};controls.append(retreatButton);
  }
  if(!stagedTurn()||!selected||!stagedTarget)return;
  const p=candidatePlan(state,selected,stagedTarget);
@@ -192,25 +194,26 @@ const snapshot=()=>Object.fromEntries([...state.units,...state.deployables].map(
 async function play(events,before,run){
  const command=events.find(e=>e.type==='action'),actor=command?.actorId,target=command?.targetId,action=command?.actionId;
  const alive=()=>run===epoch;
- if(!command&&events.some(e=>e.type==='pass')){const z=events.find(e=>e.type==='zero-hour-skip');if(z){cue(z.targetId,'ZERO HOUR · SKIP');await burst('chevron-drag',z.targetId,84,220)}cap('Turn passes.');await wait(140);return}
+ if(!command&&events.some(e=>e.type==='pass')){const z=events.find(e=>e.type==='zero-hour-skip');if(z){cue(z.targetId,'ZERO HOUR · SKIP');await burst('chevron-drag',z.targetId,84,220)}if(!alive())return;cap('Turn passes.');await wait(140);return}
  if(!command)return;
  const uppercut=events.some(e=>e.type==='uppercut'),wasHeld=!!before.grit?.status?.commitment;cap((unit(actor)?.name??'Unit')+' — '+(unit(actor)?.actions.find(a=>a.id===action)?.name??action));
  // Status effects are drawn from action + authoritative before/after state;
  // the current engine does not emit distinct per-status events.
- const cast=async(key,to=target)=>{const el=unitNode(actor)?.querySelector('.sprite');if(el&&!reduce.matches)el.animate([{scale:'1 1'},{scale:'1.025 .975'},{scale:'1 1'}],{duration:240/speed});await burst('motion-swirl',actor,66,120);if(actor!==to)await travel(key,actor,to,185);await burst(key,to,95,220)};
+ const cast=async(key,to=target)=>{const el=unitNode(actor)?.querySelector('.sprite');if(el&&!reduce.matches)el.animate([{scale:'1 1'},{scale:'1.025 .975'},{scale:'1 1'}],{duration:240/speed});await burst('motion-swirl',actor,66,120);if(!alive())return;if(actor!==to)await travel(key,actor,to,185);if(!alive())return;await burst(key,to,95,220)};
  if(['bias','inertia','borrow'].includes(action)){const key=action==='bias'?(unit(target)?.team===unit(actor)?.team?'chevron-light':'chevron-drag'):action==='inertia'?'damping-ring':'constriction-bands';await cast(key)}
  if(!alive())return;
  if(action==='current'||action==='open'){
   const ids=living().filter(u=>action==='open'||u.team===unit(actor)?.team).map(u=>u.id);
-  await burst('motion-swirl',actor,75,150);await field(action==='open'?'open-field':'flow-wave',ids,350);
+  await burst('motion-swirl',actor,75,150);if(!alive())return;await field(action==='open'?'open-field':'flow-wave',ids,350);if(!alive())return;
   await Promise.all(ids.map(id=>burst(unit(id).team===unit(actor).team?'chevron-light':'chevron-drag',id,55,180)));
  }
+ if(!alive())return;
  if(action==='square'||action==='redline'){
   const g=unitNode(actor);setPose(g,engagement(state)?.holding?'clinch':'stance');
   actMotion(g?.querySelector('.sprite'),action==='square'?
    [{rotate:'0deg'},{rotate:'-6deg',translate:'-5px -2px'},{rotate:'0deg',translate:'0 0'}]:
    [{filter:'brightness(1)'},{filter:'brightness(1.65) drop-shadow(0 0 16px #f35235)'},{filter:'brightness(1)'}],420);
-  if(action==='square'){await burst('grit-taunt',actor,86,210);cue(target,'TAUNTED · DIRECT ATTACKS');await burst('grit-taunt',target,83,240)}
+  if(action==='square'){await burst('grit-taunt',actor,86,210);if(!alive())return;cue(target,'TAUNTED · DIRECT ATTACKS');await burst('grit-taunt',target,83,240)}
   else {cue(actor,'REDLINE · 3 TURNS');await burst('grit-redline',actor,134,420)}
  }else if(['brace','reinforce','intercept'].includes(action))await cast(action==='brace'?'damping-ring':'shield-pulse');
  let moved=null;
@@ -248,7 +251,7 @@ async function play(events,before,run){
    if(action==='pursuit'&&engagement(state)?.target===id)cue(id,'ENGAGED');
    if(action==='clinch'&&unit(id)?.status.clinch===actor)cue(id,'RESTRAINED');
    await burst(uppercut?'grit-uppercut':action==='overthrow'?'grit-throw':action==='impulse'?'pulse-ripple':'impact-burst',id,action==='power'||action==='overthrow'?115:80,action==='overthrow'?430:220);
-   if(action==='clinch')await burst('grapple-lock',id,98,175);
+   if(alive()&&action==='clinch')await burst('grapple-lock',id,98,175);
   }else if(e.type==='queue-delay'){stageQueue(e);await wait(340)}
   else if(e.type==='heal'){const p=before[id],u=unit(id);if(p&&u){p.hp=Math.min(u.maxHp,p.hp+(e.amount??0));paintHP(id,p.hp)}if(e.amount)pop(id,'+'+e.amount,true);await burst('heal-sparkle',id,92,180)}
   else if(e.type==='evaded'){cue(id,'EVADED');await burst('speed-lines',id,80,200)}
@@ -260,7 +263,7 @@ async function play(events,before,run){
    cue(id,label);await burst(e.type==='cataclysm'?'grit-redline':['cleanse','ward','insulate-block','open-guard','open-guard-intercept'].includes(e.type)?'shield-pulse':['frost','zero-hour','skip-scheduled'].includes(e.type)?'pulse-ripple':'motion-swirl',id,76,150);
   }
   else if(e.type==='intercept'){await burst('shield-pulse',id,100,200)}
-  else if(e.type==='deploy'){await burst('deploy-ring',e.assignedTo??id,94,220);const d=unit(id);if(d&&!unitNode(id))actors.append(droneNode(d,state.deployables.indexOf(d),[]))}
+  else if(e.type==='deploy'){await burst('deploy-ring',e.assignedTo??id,94,220);if(!alive())return;const d=unit(id);if(d&&!unitNode(id))actors.append(droneNode(d,state.deployables.indexOf(d),[]))}
   else if(e.type==='retire'){const el=unitNode(id);if(el?.classList.contains('drone'))el.remove()}
   else if(e.type==='return'&&moved){
    if(actor==='grit')setPose(moved,gritPose(state));
@@ -268,18 +271,19 @@ async function play(events,before,run){
   }
   else if(e.type==='ko'){unitNode(id)?.classList.add('down')}
  }
- if(moved){await moveActor(moved,visualPosition(state,actor),220)}
+ if(!alive())return;if(moved){await moveActor(moved,visualPosition(state,actor),220)}
  if(!alive())return;
  // Engagement can expire during any activation (including a KO or an allied cleanse).
  const g=unitNode('grit');if(g&&unit('grit')?.hp){
    const pos=visualPosition(state,'grit');setPose(g,gritPose(state));g.classList.toggle('engaged',!!pos.link);
    await moveActor(g,pos,230);
  }
+ if(!alive())return;
  if(wasHeld&&!engagement(state))cue('grit','RELEASED');
  if(before.grit?.status?.redline&&!before.grit.status.fatigue&&unit('grit')?.status.fatigue)cue('grit','FATIGUE · +2 EN');
 
  if(!events.some(e=>['impact','projectile','heal','deploy','intercept'].includes(e.type))&&!['bias','inertia','borrow','current','open','square','redline','brace','reinforce','intercept'].includes(action))await burst('motion-swirl',target,65,140);
- if(run===epoch){await wait(150);for(const e of fx.children)if(!e.classList.contains("combat-cue")&&!e.classList.contains("number"))e.remove()}
+ if(run===epoch){await wait(150);if(!alive())return;for(const e of fx.children)if(!e.classList.contains("combat-cue")&&!e.classList.contains("number"))e.remove()}
 }
 async function cycle(run){
  while(run===epoch&&!state.outcome&&unit(state.activeId)?.team==='enemy'){
@@ -295,8 +299,13 @@ async function commit(action,id,secondaryId){
  if(run===epoch){busy=false;render();if(r.ok)await cycle(run);else cap('Action unavailable. Choose another.')}
 }
 function choose(id){if(busy)return;if(!selected){const u=unit(id);if(u){const marks=statusMarks(u).map(x=>x[1]);cap(u.name+' · '+u.hp+'/'+u.maxHp+' HP'+(u.maxShield!=null?' · '+(u.shield??0)+' SH':'')+(u.status.bastionShield?' · '+u.status.bastionShield.hp+' temp SH':'')+(u.energy!=null?' · '+u.energy+' EN':'')+(marks.length?' · '+marks.join(', '):''));}return;}if(!allowed().includes(id)){cap('Choose a highlighted target.');return}if(stagedTurn()){stagedTarget=id;render();return}if(primaryTarget){void commit(selected,primaryTarget,id);return}if(legalSecondaryTargets(state,selected,id).length){primaryTarget=id;render();return}void commit(selected,id)}
-function restart(){if(activeLevel!==1||!activeSquad)return;epoch++;resultAnnounced=false;state=createReviewBattle(activeSquad??DEFAULT_SQUAD);selected=null;primaryTarget=null;stagedTarget=null;busy=false;fx.replaceChildren();render();void cycle(epoch)}
-window.addEventListener('outliers:launch',event=>{if(event.detail.levelId!==1)return;activeLevel=event.detail.levelId;activeSquad=event.detail.heroIds;restart()});window.addEventListener('outliers:leave',()=>{epoch++;activeLevel=null;busy=false;selected=null;primaryTarget=null;stagedTarget=null;fx.replaceChildren()});
+function restart(){if(activeRun)window.dispatchEvent(new Event('outliers:restart'))}
+window.addEventListener('outliers:launch',event=>{
+ const {spec,runId}=event.detail??{};let next,validated;
+ try{validated=validateEncounter(spec);if(!Number.isInteger(runId)||runId<1)return;next=createEncounterBattle(validated)}catch(e){console.warn(e.message);return}
+ invalidateRun();activeRun={spec:validated,runId};resultAnnounced=false;state=next;selected=null;primaryTarget=null;stagedTarget=null;busy=false;render();void cycle(epoch)
+});
+window.addEventListener('outliers:leave',()=>{invalidateRun();activeRun=null;busy=false;selected=null;primaryTarget=null;stagedTarget=null});
 $('#reset').onclick=restart;$('#speed').onclick=()=>{speed=speed===1?2:1;$('#speed').textContent=speed+'×'};stage.onclick=e=>{if(e.target===stage||e.target.closest('.scenery')){selected=null;primaryTarget=null;stagedTarget=null;render()}};
 async function preload(path){for(let i=0;i<2;i++){try{await new Promise((ok,no)=>{const i=new Image();i.onload=ok;i.onerror=no;i.src=path});return true}catch{}}return false}
 async function start(){let done=0,failed=0;await Promise.all(allAssets.map(async p=>{if(!await preload(p))failed++;done++;$('#load-fill').style.width=(100*done/allAssets.length)+'%';$('#load-text').textContent=done+' / '+allAssets.length+' assets'}));$('#loading').hidden=true;$('#app').setAttribute('aria-busy','false');initShell();if(failed)console.warn(failed+' visual asset(s) unavailable — review mode.')}
