@@ -1,7 +1,8 @@
 import {personnel, levels, DEFAULT_SQUAD, SQUAD_SIZE, byId, isReviewPlayable, validSquad, canLaunch, recoverSelection, PROGRESS_KEY, emptyProgress, recoverProgress, levelState, recordLevelOutcome} from './campaign.mjs';
 import {campaignEncounter,trainingEncounter,createRunGate} from './encounter.mjs';
 import {hasReviewArt,standingArt} from './review-art.mjs';
-import {developmentCandidateArt} from './presentation.mjs';
+import {visuals} from './visual-pack.mjs';
+import {installLab} from './lab-controls.mjs';
 const $=id=>document.getElementById(id);
 const FRAME='outliers-review-personnel-v1';
 const artIds=new Set(standingArt);
@@ -12,7 +13,7 @@ let root, app, squad=DEFAULT_SQUAD.slice(), filter='Ready', query='', slot=0, fo
 const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x};
 const btn=(text,fn,cls='command-button')=>{const x=el('button',cls,text);x.type='button';x.onclick=fn;return x};
 const asset=p=>typeof window.__asset==='function'?window.__asset(p):p;
-const standing=id=>artIds.has(id)?asset('./assets/personnel/'+id+'.webp'):null;
+
 
 // Pure transaction: the active three-person engineering fixture remains valid.
 // Preview and cancel never mutate the squad; a duplicate or held candidate cannot be committed.
@@ -26,7 +27,8 @@ function page(name){root.dataset.current=name;for(const x of root.querySelectorA
 function persist(){try{if(validSquad(squad))localStorage.setItem(FRAME,JSON.stringify({squad}))}catch{}}
 function persistProgress(){try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(progress))}catch{}}
 const levelNumber=id=>String(id).padStart(2,'0');
-function picture(p,cls){const box=el('div',cls);const pending=el('div','art-pending','ART PENDING');box.append(pending);const path=standing(p?.id)??(p?.readiness==='staged'?developmentCandidateArt(p.id):null);if(path){const image=el('img','standing-art');image.alt='';image.draggable=false;image.decoding='async';image.onload=()=>box.classList.add('art-loaded');image.onerror=()=>{image.hidden=true;box.classList.remove('art-loaded')};image.src=path;box.append(image)}return box}
+function picture(p,cls){const box=el('div',cls);const pending=el('div','art-pending','ART PENDING');box.append(pending);const path=p?visuals.resolve(p.id,'portrait').src:null;if(path){const image=el('img','standing-art');image.alt='';image.draggable=false;image.decoding='async';image.onload=()=>box.classList.add('art-loaded');image.onerror=()=>{image.hidden=true;box.classList.remove('art-loaded')};image.src=path;box.append(image);
+ visuals.warm([p.id],{scene:false}).then(()=>{if(image.isConnected)image.src=asset(visuals.resolve(p.id,'portrait').src)})}return box}
 function slotFocus(i){slot=i;focused=squad[i];renderHR();}
 function candidateFocus(id){focused=id;renderHR();}
 function isPending(){return focused!==squad[slot]}
@@ -73,7 +75,7 @@ function renderRoster(){
  const match=p=>(filter==='All'||(filter==='Ready'?p.reviewPlayable:filter==='Held'?!p.reviewPlayable:p.faction===filter))&&p.name.toLowerCase().includes(query.toLowerCase());
  const candidates=personnel.filter(match);
  for(const p of candidates){
-  const assigned=squad.indexOf(p.id);const x=btn('',()=>candidateFocus(p.id),'candidate'+(p.id===focused?' focused':'')+(p.reviewPlayable?'':' held'));
+  const assigned=squad.indexOf(p.id);const x=btn('',()=>candidateFocus(p.id),'candidate'+(p.id===focused?' focused':'')+(p.reviewPlayable?'':' held'));x.dataset.form=p.id;
   x.setAttribute('aria-label',`${p.name}, ${p.role||'role pending'}, ${assigned>=0?'assigned to slot '+(assigned+1):p.readiness==='staged'?'mechanics staged, available':p.reviewPlayable?'working, available':'kit held'}`);
   x.setAttribute('aria-pressed',String(p.id===focused));
   const portrait=picture(p,'candidate-portrait');const info=el('span','candidate-info');info.append(el('strong','candidate-name',p.name),el('span','candidate-role',assigned>=0?`SLOT ${String(assigned+1).padStart(2,'0')}`:p.readiness==='staged'?'STAGED · '+p.role:p.reviewPlayable?p.role||'Ready':'HELD'));
@@ -141,6 +143,7 @@ export function initShell(){
  root.style.setProperty('--facility',`url("${asset(hasReviewArt?'./assets/visual-refinement/facility.webp':'./assets/environments/training-facility/bg-mid.svg')}")`);
  $('title-lineup').onerror=()=>{$('title-lineup').hidden=true};if(artIds.has('title'))$('title-lineup').src=asset('./assets/personnel/title.webp');else $('title-lineup').hidden=true;
  for(const b of root.querySelectorAll('[data-view]'))b.onclick=()=>{if(b.dataset.view==='home')goHome();else if(b.dataset.view==='hr')openHR();else openLevels()};
+ installLab(spec=>dispatchRun(runs.begin(spec)));
  $('training-button').onclick=openTraining;$('training-start').onclick=launchTraining;$('training-hero').onchange=e=>{trainingHero=e.target.value};
  $('start-button').onclick=openHR;$('continue-button').onclick=()=>openLevels(true);$('deploy-button').onclick=launch;
  $('menu-back').onclick=()=>{const mode=runs.active?.spec.mode;runs.leave();window.dispatchEvent(new Event('outliers:leave'));activeLevel=null;if(mode==='training')openTraining();else openLevels()};

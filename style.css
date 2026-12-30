@@ -115,3 +115,28 @@ footer{min-height:0;height:auto;padding:0 1.5cqw 1cqh;display:grid;grid-template
 #candidate-confirm{background:#9b542c;border-color:#ffc194}
 #candidate-confirm:disabled{opacity:.4;cursor:default}
 @media(orientation:portrait){#candidate-preview:not([hidden]){top:4%;right:1%;width:88%;max-height:72%;padding:4px;gap:3px}#candidate-preview-lines{font-size:10px}#candidate-preview button,.review-control{min-height:24px;font-size:10px}#candidate-preview-title{font-size:11px}}
+.lab-dialog{width:min(740px,96vw);max-height:95dvh;overflow:auto;background:#14243a;color:#fff;border:1px solid #6398a4;border-radius:10px;font:14px system-ui;padding:15px}
+.lab-dialog::backdrop{background:#061222bb}
+.lab-dialog p{margin:6px 0;color:#d2dee8}
+.lab-dialog button,.lab-dialog input,.lab-dialog select,#lab-bar button{font:inherit;background:#203953;color:white;padding:6px;border:1px solid #7692a6;border-radius:5px}
+.lab-dialog button,#lab-bar button{cursor:pointer}
+.lab-dialog #lab-start{background:#b44519}
+.lab-row{display:flex;gap:5px;align-items:center;margin:4px 0;flex-wrap:wrap}
+.lab-teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lab-teams input{width:22%}
+.lab-teams select{width:48%}
+#lab-bar{position:absolute;z-index:22;top:14%;left:2%;font:12px system-ui}
+#lab-bar button:disabled{opacity:.5}
+#app[data-practice] .actor{width:10.5%;min-width:0}
+#app[data-practice] .actor .sprite{pointer-events:none}
+#app[data-practice] .chip{width:5.6cqw}
+#app[data-practice] .actor.engaged{width:7%;pointer-events:none}
+#app[data-practice] .chip-label{display:block;font-size:10px}
+#app[data-practice] .hp-num{display:block;font-size:11px}
+#app[data-practice] .actor.engaged{pointer-events:auto}
+#app[data-practice] .actor.engaged .sprite{width:220%;max-width:none}
+#lab-bar{left:auto;right:1.5%;top:12%}
+#lab-bar button{min-height:35px;min-width:48px}
+
+/* A non-targetable deployable must never intercept a legal actor tap. */
+#actors .drone.non-target{pointer-events:none;}
