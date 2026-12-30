@@ -13,7 +13,7 @@ if [ -n "$pack" ]; then
 fi
 mkdir -p dist/assets
 rm -rf dist/assets/personnel
-cp index.html style.css engine.mjs combat-initiative.mjs candidate-status.mjs held-10.mjs held-6.mjs rig.mjs ready-kits.mjs ui.mjs presentation.mjs review-art.mjs campaign.mjs shell.mjs shell.css personnel.mjs levels.mjs dist/
+cp index.html style.css engine.mjs combat-initiative.mjs candidate-status.mjs held-10.mjs held-6.mjs held-5.mjs rig.mjs ready-kits.mjs ui.mjs presentation.mjs review-art.mjs campaign.mjs shell.mjs shell.css personnel.mjs levels.mjs dist/
 cp -R assets/. dist/assets/
 rm -rf dist/assets/visual-refinement
 if [ -n "$pack" ]; then

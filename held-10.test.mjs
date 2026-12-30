@@ -11,7 +11,7 @@ const act=(s,who,a,t,energy=10)=>{go(s,who,energy);const r=perform(s,a,t);assert
 const fail=(s,a,t)=>{const snapshot=JSON.stringify(s);assert.equal(perform(s,a,t).ok,false);assert.equal(JSON.stringify(s),snapshot)};
 test('held-10 only explicit candidate fixture; approval/HR/default remain unchanged, neutral 68 HP/13 initiative and six actions',()=>{
  assert.throws(()=>createBattle({heroIds:[H,'kika','grit']}));assert.throws(()=>createBattle({heroIds:[H,H],candidateIds:[H]}));
- assert.throws(()=>createBattle({heroIds:[H],candidateIds:[H,'held-5']}));
+ assert.throws(()=>createBattle({heroIds:[H],candidateIds:[H,'held-15']}));
  assert.throws(()=>createBattle({heroIds:['protocol','held-1'],candidateIds:['held-1']}));
  assert.equal(createBattle().units.length,7);assert.equal(personnel.find(p=>p.id===H).workingKitApproved,false);
  const s=fresh(),h=unit(s,H);assert.equal(h.name,'Held slot 10');assert.equal(h.hp,68);assert.equal(h.initiative,13);assert.equal(s.activeId,H);

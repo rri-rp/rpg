@@ -39,13 +39,14 @@ function frost(s,u,target){
   emit(s,'frost',u,target,{expiresAt:target.status.frost.expiresAt});
  });
 }
-export function executeHeld6(s,u,t,a,before,{damage}){
+export function executeHeld6(s,u,t,a,before,{damage,getContinuationTarget=(_original,last)=>last?.target,routeContext=false}){
  switch(a.id){
   case id+'-b':{
    const result=damage(s,u,t,5,'projectile');
    // Contact is determined by the resolver: shield hit qualifies; full intercept/evasion does not.
    if(result?.contact)frost(s,u,result.target);
-   if(before.light&&u.hp&&result?.target?.hp&&!result.target.kind&&result.contact)damage(s,u,result.target,2,'echo',{followUp:true,noRoute:true,noCounter:true});
+   const echoTarget=getContinuationTarget(t,result);
+   if(before.light&&u.hp&&echoTarget?.hp&&!echoTarget.kind&&result.contact)damage(s,u,echoTarget,2,'echo',{followUp:true,noRoute:true,noCounter:!routeContext,routeContinuation:true});
    break;
   }
   case id+'-s1':{

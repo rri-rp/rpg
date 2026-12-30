@@ -123,15 +123,15 @@ export function readyShieldOnly(s,a,t,n){
  if(loss){t.personalDamaged=true;t.incomingDamage=true;syncLayers(t);event(s,'shield-only-impact',a,t,{amount:loss});}
  return true;
 }
-export function readyMitigate(s,a,t,n,mode,retire){
+export function readyMitigate(s,a,t,n,mode,retire,{mitigationScale=1}={}){
  if(n<=0||t.kind)return n;
  const hostile=isHostile(a,t),eligible=hostile&&(isDirect(mode)||mode==='area');
  const factor=Math.max(t.status.harden?.ownerId===t.id ? .3 : 0,t.status.triage?.ownerId&&living(owner(s,t.status.triage)) ? .2 : 0,n>0&&t.status.protection ? .5 : 0);
  if(n>0&&t.status.protection)delete t.status.protection;
- if(factor>0)n=Math.ceil(n*(1-factor));
+ if(factor>0)n=Math.ceil(n*(1-factor*mitigationScale));
  const bastion=eligible&&units(s).find(u=>u.team===t.team&&u.status.coverage?.hp>0);
  if(bastion){
-  const c=bastion.status.coverage;n=Math.ceil(n*.7);
+  const c=bastion.status.coverage;n=Math.ceil(n*(1-.3*mitigationScale));
   const spend=Math.min(n,c.hp);c.hp-=spend;n-=spend;
   event(s,'shield',bastion,t,{amount:spend,pool:'coverage'});
   if(!c.hp)releaseCoverage(s,bastion);

@@ -94,7 +94,7 @@ export function candidateKO(s,u){
 // Follow-up resolution is explicitly tagged by call site, not inferred from damage mode.
 // Existing Light is currently the only production source. Native multihit attacks do not qualify.
 export function hasFollowUpOpportunity(u){
- return !!(u?.hp&&(u.actions.some(a=>a.followUp===true)||
+ return !!(u?.hp&&((!u.status.injurySuppressed&&u.actions.some(a=>a.followUp===true))||
  (u.status.light&&u.actions.some(a=>a.cost===0&&a.d>0&&!a.noBasicRefund))));
 }
 export function candidateCancelFollowup(s,source,target,packet={}){
