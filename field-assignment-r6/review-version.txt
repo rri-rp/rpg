@@ -1,0 +1,4 @@
+OUTLIERS development review R6
+source 397aeb80bca4fb4c137118ed57376f94028c43cd
+issues #24 #61; 191/191 tests; five legacy replays unchanged
+training: 1v1 solo only; campaign: 30 tiles, L01 only

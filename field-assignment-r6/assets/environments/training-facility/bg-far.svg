@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1688 780" role="img" aria-labelledby="title">
+<title id="title">Training facility far background with observation window</title>
+
+<defs>
+<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7E0D2"/><stop offset=".55" stop-color="#CFC8BC"/><stop offset="1" stop-color="#B7AE9E"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9E6F7"/><stop offset=".45" stop-color="#C9C4E4"/><stop offset="1" stop-color="#A9B8D8"/></linearGradient>
+<clipPath id="win"><rect x="150" y="104" width="1388" height="196" rx="14"/></clipPath>
+</defs>
+<rect width="1688" height="780" fill="url(#wall)"/>
+<!-- ceiling plane -->
+<polygon points="0,0 1688,0 1548,96 140,96" fill="#3A4763"/>
+<polygon points="0,0 1688,0 1548,96 140,96" fill="none" stroke="#1E2A44" stroke-width="8" stroke-linejoin="round"/>
+<g><polygon points="180,34 430,34 398,62 212,62" fill="#FFFFFF" stroke="#1E2A44" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="212,62 398,62 480,150 130,150" fill="#F5A623" opacity="0.10"/></g><g><polygon points="520,34 770,34 738,62 552,62" fill="#FFFFFF" stroke="#1E2A44" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="552,62 738,62 820,150 470,150" fill="#F5A623" opacity="0.10"/></g><g><polygon points="860,34 1110,34 1078,62 892,62" fill="#FFFFFF" stroke="#1E2A44" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="892,62 1078,62 1160,150 810,150" fill="#F5A623" opacity="0.10"/></g><g><polygon points="1200,34 1450,34 1418,62 1232,62" fill="#FFFFFF" stroke="#1E2A44" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="1232,62 1418,62 1500,150 1150,150" fill="#F5A623" opacity="0.10"/></g>
+<!-- side walls in perspective -->
+<polygon points="0,96 140,96 140,640 0,780" fill="#B9B0A0"/>
+<polygon points="1688,96 1548,96 1548,640 1688,780" fill="#A99F8E"/>
+<path d="M0 250 L140 240 M0 430 L140 420 M1688 250 L1548 240 M1688 430 L1548 420" stroke="#1E2A44" stroke-width="5" opacity=".28"/>
+<path d="M28 180 L112 176 L112 560 L28 640 Z" fill="none" stroke="#1E2A44" stroke-width="6" opacity=".35"/>
+<path d="M1660 180 L1576 176 L1576 560 L1660 640 Z" fill="none" stroke="#1E2A44" stroke-width="6" opacity=".35"/>
+<!-- back wall cel shade -->
+<rect x="140" y="96" width="1408" height="544" fill="#CFC8BC"/>
+<polygon points="140,96 700,96 520,640 140,640" fill="#FFFFFF" opacity=".14"/>
+<polygon points="1180,96 1548,96 1548,640 1320,640" fill="#1E2A44" opacity=".10"/>
+<rect x="90" y="360" width="150" height="180" rx="10" fill="none" stroke="#1E2A44" stroke-width="4" opacity="0.14"/><rect x="280" y="360" width="150" height="180" rx="10" fill="none" stroke="#1E2A44" stroke-width="4" opacity="0.14"/><rect x="470" y="360" width="150" height="180" rx="10" fill="none" stroke="#1E2A44" stroke-width="4" opacity="0.14"/><rect x="660" y="360" width="150" height="180" rx="10" fill="none" stroke="#1E2A44" stroke-width="4" opacity="0.14"/><rect x="850" y="360" width="150" height="180" rx="10" fill="none" stroke="#1E2A44" stroke-width="4" opacity="0.14"/><rect x="1040" y="360" width="150" height="180" rx="10" fill="none" stroke="#1E2A44" stroke-width="4" opacity="0.14"/><rect x="1230" y="360" width="150" height="180" rx="10" fill="none" stroke="#1E2A44" stroke-width="4" opacity="0.14"/><rect x="1420" y="360" width="150" height="180" rx="10" fill="none" stroke="#1E2A44" stroke-width="4" opacity="0.14"/>
+<!-- observation window band -->
+<rect x="132" y="86" width="1424" height="232" rx="20" fill="#1E2A44"/>
+<rect x="150" y="104" width="1388" height="196" rx="14" fill="url(#glass)"/>
+<g clip-path="url(#win)">
+  <rect x="150" y="238" width="1388" height="62" fill="#1E2A44" opacity=".16"/>
+  <g opacity="0.2" fill="#1E2A44"><circle cx="430" cy="220" r="30"/><path d="M372 292 Q378 240 430 238 Q482 240 488 292 Z"/></g><g opacity="0.14" fill="#1E2A44"><circle cx="560" cy="223.24" r="24.599999999999998"/><path d="M512.44 292 Q517.36 241.44 560 239.44 Q602.64 241.44 607.56 292 Z"/></g><g opacity="0.22" fill="#1E2A44"><circle cx="760" cy="219.1" r="31.5"/><path d="M699.1 292 Q705.4 239.6 760 237.6 Q814.6 239.6 820.9 292 Z"/></g><g opacity="0.13" fill="#1E2A44"><circle cx="920" cy="223.96" r="23.400000000000002"/><path d="M874.76 292 Q879.44 241.76 920 239.76 Q960.56 241.76 965.24 292 Z"/></g><g opacity="0.19" fill="#1E2A44"><circle cx="1080" cy="220" r="30"/><path d="M1022 292 Q1028 240 1080 238 Q1132 240 1138 292 Z"/></g><g opacity="0.15" fill="#1E2A44"><circle cx="1230" cy="222.7" r="25.5"/><path d="M1180.7 292 Q1185.8 241.2 1230 239.2 Q1274.2 241.2 1279.3 292 Z"/></g>
+  <polygon points="260,104 520,104 340,300 150,300" fill="#FFFFFF" opacity=".34"/>
+  <polygon points="900,104 1030,104 850,300 760,300" fill="#FFFFFF" opacity=".22"/>
+  <polygon points="1330,104 1430,104 1260,300 1190,300" fill="#FFFFFF" opacity=".18"/>
+</g>
+<rect x="252" y="104" width="18" height="196" fill="#1E2A44"/><rect x="492" y="104" width="18" height="196" fill="#1E2A44"/><rect x="732" y="104" width="18" height="196" fill="#1E2A44"/><rect x="972" y="104" width="18" height="196" fill="#1E2A44"/><rect x="1212" y="104" width="18" height="196" fill="#1E2A44"/>
+<rect x="150" y="104" width="1388" height="196" rx="14" fill="none" stroke="#1E2A44" stroke-width="8"/>
+<rect x="132" y="302" width="1424" height="16" fill="#F26B1D"/>
+<!-- small status lights + signage -->
+<g font-family="Arial Black, Arial, sans-serif" font-weight="900">
+<rect x="694" y="248" width="300" height="40" rx="8" fill="#1E2A44" opacity=".88"/>
+<text x="844" y="276" text-anchor="middle" font-size="24" letter-spacing="5" fill="#F6F1E7">OBSERVATION</text>
+</g>
+<circle cx="666" cy="268" r="9" fill="#1FA8A0" stroke="#1E2A44" stroke-width="5"/>
+<circle cx="1022" cy="268" r="9" fill="#F5A623" stroke="#1E2A44" stroke-width="5"/>
+<!-- lower back wall, mostly covered by bg-mid: keep quiet -->
+<rect x="140" y="560" width="1408" height="80" fill="#9D9484"/>
+<path d="M140 560 H1548" stroke="#1E2A44" stroke-width="7"/>
+
+</svg>
