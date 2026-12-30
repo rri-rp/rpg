@@ -1,5 +1,8 @@
 // Public engineering fixture: actual private roster overlay is not tracked here.
-export const personnel=[
+import {held5Actions} from './held-5.mjs';
+import {held6Actions} from './held-6.mjs';
+import {held10Actions} from './held-10.mjs';
+const baselinePersonnel=[
   {
     "id": "kika",
     "name": "Kika",
@@ -406,3 +409,26 @@ export const personnel=[
     "note": "Private roster data is supplied in the authorized review overlay."
   }
 ];
+
+// Tier is a roster-wide review setting; role and approval remain separate.
+// The opt-in lab-tested mechanics are now selectable only in the review game.
+const staged=Object.freeze({
+ 'held-5':{name:'Trial 05',role:'Damage',actions:held5Actions,issue:22},
+ 'held-6':{name:'Trial 06',role:'Support',actions:held6Actions,issue:25},
+ 'held-10':{name:'Trial 10',role:'Support',actions:held10Actions,issue:21}
+});
+export const STAGED_REVIEW_IDS=Object.freeze(Object.keys(staged));
+// Optional authorized private mapping is an in-memory override. Public files
+// carry no private identities or data; no URL, storage or identity access.
+const privateDisplay=(id,neutral)=>{
+ const label=globalThis.OUTLIERS_PRIVATE_REVIEW_NAMES?.[id];
+ return typeof label==='string'&&label.trim()&&label.length<=50?label.trim():neutral;
+};
+export const personnel=baselinePersonnel.map(p=>{
+ const kit=staged[p.id];
+ return {...p,tier:'Standard',reviewPlayable:p.playable||!!kit,
+  readiness:p.playable?'working':kit?'staged':'held',
+  ...(kit?{name:privateDisplay(p.id,kit.name),role:kit.role,
+    abilities:kit.actions.map(({name,cost})=>({name,cost})),reviewIssue:kit.issue,
+    note:'Mechanics-tested development candidate. Artwork and independent review pending.'}:{})};
+});

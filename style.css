@@ -102,3 +102,16 @@ footer{min-height:0;height:auto;padding:0 1.5cqw 1cqh;display:grid;grid-template
 @media(prefers-reduced-motion:reduce){.combat-cue,.sprite{animation:none}.combat-cue{opacity:1}}
 .action-short{position:absolute;left:0;right:0;bottom:0;font-size:clamp(7px,1.8cqh,10px);padding:2px 1px;background:#16243eee;text-align:center;line-height:1;pointer-events:none}.action:has(.action-short) .cost{top:1px;bottom:auto}
 .shield-label{font-weight:900;color:#cff9ff;background:#1f6287;font-size:clamp(9px,2cqh,13px);padding:1px 4px;line-height:1;border-radius:2px}
+
+/* Staged kits: explicit review actions, readable on touch, no impact to seven working layouts. */
+#candidate-controls{display:flex;gap:5px;justify-content:center}
+#candidate-controls:empty{display:none}
+.review-control,#candidate-preview button{min-height:30px;min-width:54px;padding:4px 8px;border:1px solid #8299ac;border-radius:4px;background:#17243bf0;color:#ffe3be;font-size:clamp(11px,2.5cqh,14px);font-weight:700}
+#candidate-preview:not([hidden]){position:absolute;z-index:15;top:15%;right:2%;max-height:57%;width:min(58%,430px);display:flex;flex-direction:column;gap:5px;background:#102035f5;border:1px solid #ffc194;border-left:4px solid #f6883b;border-radius:4px;padding:10px;color:#f5f2e8;box-shadow:0 12px 30px #0e1628a8}
+#candidate-preview-title{font-size:clamp(13px,3.1cqh,19px);color:#ffcd9d}
+#candidate-preview-lines{min-height:0;overflow:auto;overscroll-behavior:contain;font-size:clamp(11px,2.7cqh,15px);line-height:1.25}
+#candidate-preview-lines p{margin:3px 0;padding:4px;border-bottom:1px solid #81999e55}
+.preview-buttons{flex-shrink:0;display:flex;gap:7px;justify-content:flex-end}
+#candidate-confirm{background:#9b542c;border-color:#ffc194}
+#candidate-confirm:disabled{opacity:.4;cursor:default}
+@media(orientation:portrait){#candidate-preview:not([hidden]){top:4%;right:1%;width:88%;max-height:72%;padding:4px;gap:3px}#candidate-preview-lines{font-size:10px}#candidate-preview button,.review-control{min-height:24px;font-size:10px}#candidate-preview-title{font-size:11px}}
