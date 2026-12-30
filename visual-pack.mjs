@@ -1,4 +1,4 @@
-import {personnel} from './personnel.mjs';
+import {personnel,STAGED_REVIEW_IDS} from './personnel.mjs';
 import {developmentCandidateArt, iconPath, sceneryPaths} from './presentation.mjs';
 import {standingArt, hasReviewArt} from './review-art.mjs';
 
@@ -20,7 +20,7 @@ const actions = {
   tensile:'elastic-chain harden smash tensile-bulwark rebound full-tension',
   grit:'combination square clinch pursuit overthrow redline'
 };
-for (const id of ['held-5','held-6','held-10'])
+for (const id of STAGED_REVIEW_IDS)
   actions[id] = ['b','s1','s2','s3','s4','u'].map(key=>id+'-'+key).join(' ');
 
 function defaults(id) {
