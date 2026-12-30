@@ -25,3 +25,7 @@ this checkout; never publish the review-art build or its generated `dist/`
 without Director approval. A normal build removes any previous art-pack
 copy from `dist/`. The existing private review retains the original
 illustrated facility, sprites and Grit poses.
+
+### Mechanics and personnel review (draft)
+This branch adds isolated mechanics fixtures for approved working kits and a chapter shell (Home, Personnel, Operations). The default 3v4 Level One is unchanged. The review mode allows any three of seven implemented personnel. Checkmate is encounter-gated and disabled in normal review. Final art and numeric tuning are excluded. Remaining personnel and operations in this public codebase are **neutral placeholders**; authorized private review uses replacement `personnel.mjs` and `levels.mjs` data from the shared production exchange. Do not commit the private overlay, source records, artwork or packaged build to this public repository. No production release authorized.
+Run `node --test *.test.mjs`, then `sh build.sh` and local HTTP server as above. Independent rendered/mobile QA remains required.
