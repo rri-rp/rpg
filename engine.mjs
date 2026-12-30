@@ -42,20 +42,27 @@ const cap=(x,max=10)=>Math.max(0,Math.min(max,x));
 const live=s=>s.units.filter(u=>u.hp>0);
 function nextRound(s){s.order=live(s).sort((a,b)=>(+(!!a.status.delay)-+(!!b.status.delay))||(b.initiative+(b.status.ini??0))-(a.initiative+(a.status.ini??0))||((a.slot??0)-(b.slot??0))).map(u=>u.id);for(const u of s.units){clearInitiativeModifier(u);delete u.status.delay;}s.done=[];}
 const rigSeed=['rig','Rig','hero',RIG_FIXTURE.maxHp,RIG_FIXTURE.initiative];
-export function createBattle({heroIds=['kika','grit','protocol'],checkmatePolicy=null,rngSeed=0x6d2b79f5,candidateIds=[],candidatePolicy=null}={}){
+export function createBattle({heroIds=['kika','grit','protocol'],checkmatePolicy=null,rngSeed=0x6d2b79f5,candidateIds=[],candidatePolicy=null,opponents=null}={}){
  const selected=new Set(heroIds);
  if(!Array.isArray(candidateIds)||new Set(candidateIds).size!==candidateIds.length||candidateIds.some(id=>!['held-10','held-6','held-5'].includes(id)))throw new Error('Unknown candidate fixture');
  if(selected.has('held-6')&&candidatePolicy?.zeroHour===false)throw new Error('Held slot 6 unavailable: '+(candidatePolicy.zeroHourReason??'encounter script cannot tolerate skips.'));
  const known=['kika','grit','protocol','rig',...readySeed.map(row=>row[0]),...candidateIds];
  if(!Array.isArray(heroIds)||!selected.size||heroIds.length!==selected.size||heroIds.some(id=>!known.includes(id)))throw new Error('Invalid or duplicate staged hero');
  // Existing Level One order and lineup unchanged when no options are supplied.
- const lineup=[...seed.filter(row=>row[2]==='enemy'||selected.has(row[0])),...(selected.has('rig')?[rigSeed]:[]),...readySeed.filter(row=>selected.has(row[0])),...(selected.has('held-10')?[held10Seed]:[]),...(selected.has('held-6')?[held6Seed]:[]),...(selected.has('held-5')?[held5Seed]:[])];
+ const enemyRows=opponents===null?null:opponents.map((o,i)=>{
+  const template=seed.find(row=>row[2]==='enemy'&&row[4]!==undefined&&row[5]===o.archetype);
+  if(!template)throw new Error('Unknown opponent archetype');
+  const count=opponents.filter(x=>x.archetype===o.archetype).length,ordinal=opponents.slice(0,i+1).filter(x=>x.archetype===o.archetype).length;
+  return [o.id,o.archetype[0].toUpperCase()+o.archetype.slice(1)+(count>1?' '+ordinal:''),'enemy',template[3],template[4],o.archetype];
+ });
+ const lineup=[...seed.filter(row=>(row[2]==='enemy'&&enemyRows===null)||selected.has(row[0])),...(enemyRows??[]),...(selected.has('rig')?[rigSeed]:[]),...readySeed.filter(row=>selected.has(row[0])),...(selected.has('held-10')?[held10Seed]:[]),...(selected.has('held-6')?[held6Seed]:[]),...(selected.has('held-5')?[held5Seed]:[])];
  const s={units:lineup.map(([id,name,team,maxHp,initiative,kit])=>{
   const u={id,name,team,maxHp,hp:maxHp,initiative,energy:3,actions:kits[kit??id],status:{},turns:0};
   if(id==='rig')initRig(u);
   return u;
  }),deployables:[],round:1,activeId:null,outcome:null,events:[],serial:0,checkmatePolicy,disruptorRng:rngSeed>>>0};
  if(candidateIds.length){s.candidateIds=[...candidateIds];s.candidateStatusSerial=0;if(candidatePolicy)s.candidatePolicy={...candidatePolicy};for(const u of s.units){const list=u.team==='hero'?heroIds:seed.filter(row=>row[2]==='enemy').map(row=>row[0]);u.slot=list.indexOf(u.id);}}
+ if(enemyRows!==null){for(const u of s.units){const list=u.team==='hero'?heroIds:enemyRows.map(row=>row[0]);u.slot=list.indexOf(u.id);if(u.team==='enemy')u.archetype=enemyRows.find(row=>row[0]===u.id)[5];}}
  readyInit(s); nextRound(s); advance(s);return s;
 }
 function retire(s,o){if(!s.deployables.includes(o))return;s.deployables=s.deployables.filter(x=>x!==o);readyOnRetire(s,o);E(s,'retire',find(s,o.ownerId),o);}
@@ -264,7 +271,9 @@ function hasPendingAlliedDamage(s){
  return s.units.some(u=>u.hp>0&&(u.team==='hero'&&(u.status.tension||(u.status.channel?.pendingDamage&&u.status.channel.pending!==false))||[u.status.burn,u.status.bleed].some(x=>x&&typeof x==='object'&&(x.team==='hero'||allied(x.ownerId??x.sourceId)))));
 }
 export function canRetreat(s){
- if(s.outcome||!s.candidateIds?.includes('held-10'))return false;
+ if(s.outcome)return false;
+ if(s.encounterMode==='training')return true;
+ if(!s.candidateIds?.includes('held-10'))return false;
  const allies=live(s).filter(u=>u.team==='hero');
  return !!allies.length&&allies.every(u=>!u.actions.some(a=>a.d>0))&&!hasPendingAlliedDamage(s);
 }
