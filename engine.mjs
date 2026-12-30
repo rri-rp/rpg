@@ -1,3 +1,5 @@
+import {held10Seed,held10Actions,held10TargetAllowed,held10PassAllowed,executeHeld10,held10Preview} from './held-10.mjs';
+import {applyTaggedNegative,ordinaryPowerLocked,candidateTurnEnd,candidateKO,isOrdinaryPower} from './candidate-status.mjs';
 import {applyInitiativeModifier,cleanseNegativeInitiative,clearInitiativeModifier} from './combat-initiative.mjs';
 import {readyKits,readySeed,readyInit,readyActorAllowed,readyTargetAllowed,readyRoute,readyMitigate,readyStabilize,readyShieldOnly,readyAfterDamage,readyEndEncounter,readyOnRetire,readyOnKO,readyControlBlocked,readyActionDamage,readyOnSkip,readyAction,readyTurnStart,readyTurnEnd,readyRoundEnd,readyRoundStart} from './ready-kits.mjs';
 import {RIG_FIXTURE,rigActions,moduleForecast,initRig,startRigTurn,endRigTurn,resetRig} from './rig.mjs';
@@ -5,6 +7,7 @@ const A=(id,name,cost,target,description,extras={})=>({id,name,cost,target,descr
 const hit=(id,n,c,d,mode='melee',movement=false)=>A(id,n,c,'hostile',n,{d,mode,movement});
 const guard=(id,n,c,t)=>A(id,n,c,t,'Reduce next hit',{effect:'guard'});
 const kits={
+'held-10':held10Actions,
 ...readyKits,
 rig:rigActions,
 kika:[hit('impulse','Impulse',0,6,'projectile'),A('bias','Bias',2,'unit','Light ally or Drag foe'),guard('inertia','Inertia',3,'ally'),A('borrow','Borrowed Motion',4,'foe','Lock movement powers'),A('current','Current',5,'self','Raise allied initiative next round'),A('open','Open Flow',8,'self','Shift initiative and restore allied health')],
@@ -19,37 +22,40 @@ const find=(s,id)=>s.units.find(u=>u.id===id)||s.deployables.find(u=>u.id===id);
 const E=(s,type,a,t,more={})=>s.events.push({type,actorId:a?.id,targetId:t?.id,...more});
 const cap=(x,max=10)=>Math.max(0,Math.min(max,x));
 const live=s=>s.units.filter(u=>u.hp>0);
-function nextRound(s){s.order=live(s).sort((a,b)=>(+(!!a.status.delay)-+(!!b.status.delay))||(b.initiative+(b.status.ini??0))-(a.initiative+(a.status.ini??0))).map(u=>u.id);for(const u of s.units){clearInitiativeModifier(u);delete u.status.delay;}s.done=[];}
+function nextRound(s){s.order=live(s).sort((a,b)=>(+(!!a.status.delay)-+(!!b.status.delay))||(b.initiative+(b.status.ini??0))-(a.initiative+(a.status.ini??0))||((a.slot??0)-(b.slot??0))).map(u=>u.id);for(const u of s.units){clearInitiativeModifier(u);delete u.status.delay;}s.done=[];}
 const rigSeed=['rig','Rig','hero',RIG_FIXTURE.maxHp,RIG_FIXTURE.initiative];
-export function createBattle({heroIds=['kika','grit','protocol'],checkmatePolicy=null,rngSeed=0x6d2b79f5}={}){
+export function createBattle({heroIds=['kika','grit','protocol'],checkmatePolicy=null,rngSeed=0x6d2b79f5,candidateIds=[]}={}){
  const selected=new Set(heroIds);
- const known=['kika','grit','protocol','rig',...readySeed.map(row=>row[0])];
+ if(!Array.isArray(candidateIds)||new Set(candidateIds).size!==candidateIds.length||candidateIds.some(id=>id!=='held-10'))throw new Error('Unknown candidate fixture');
+ const known=['kika','grit','protocol','rig',...readySeed.map(row=>row[0]),...candidateIds];
  if(!Array.isArray(heroIds)||!selected.size||heroIds.length!==selected.size||heroIds.some(id=>!known.includes(id)))throw new Error('Invalid or duplicate staged hero');
  // Existing Level One order and lineup unchanged when no options are supplied.
- const lineup=[...seed.filter(row=>row[2]==='enemy'||selected.has(row[0])),...(selected.has('rig')?[rigSeed]:[]),...readySeed.filter(row=>selected.has(row[0]))];
+ const lineup=[...seed.filter(row=>row[2]==='enemy'||selected.has(row[0])),...(selected.has('rig')?[rigSeed]:[]),...readySeed.filter(row=>selected.has(row[0])),...(selected.has('held-10')?[held10Seed]:[])];
  const s={units:lineup.map(([id,name,team,maxHp,initiative,kit])=>{
   const u={id,name,team,maxHp,hp:maxHp,initiative,energy:3,actions:kits[kit??id],status:{},turns:0};
   if(id==='rig')initRig(u);
   return u;
  }),deployables:[],round:1,activeId:null,outcome:null,events:[],serial:0,checkmatePolicy,disruptorRng:rngSeed>>>0};
+ if(candidateIds.length){s.candidateIds=[...candidateIds];s.candidateStatusSerial=0;for(const u of s.units){const list=u.team==='hero'?heroIds:seed.filter(row=>row[2]==='enemy').map(row=>row[0]);u.slot=list.indexOf(u.id);}}
  readyInit(s); nextRound(s); advance(s);return s;
 }
 function retire(s,o){if(!s.deployables.includes(o))return;s.deployables=s.deployables.filter(x=>x!==o);readyOnRetire(s,o);E(s,'retire',find(s,o.ownerId),o);}
 function finish(s){const l=live(s);s.outcome=!l.some(u=>u.team==='hero')?'defeat':!l.some(u=>u.team==='enemy')?'victory':null;if(s.outcome){s.activeId=null;readyEndEncounter(s,retire);};}
 function advance(s){finish(s);if(s.outcome)return;let id=s.order.find(id=>!s.done.includes(id)&&find(s,id)?.hp>0);if(!id){readyRoundEnd(s,{heal});for(const d of [...s.deployables])if(d.expires<=s.round)retire(s,d);for(const u of live(s))if(u.status.protection?.expires<=s.round)delete u.status.protection;s.round++;readyRoundStart(s);nextRound(s);id=s.order[0];}const u=find(s,id);s.activeId=id;if(u.id==='rig')startRigTurn(u,(...args)=>E(s,...args));if(u.turns++)u.energy=cap(u.energy+2);readyTurnStart(s,u,retire);E(s,'turn',u,u);}
-export function actionCost(s,id,targetId){const u=find(s,s.activeId),a=u?.actions.find(a=>a.id===id);if(!a)return null;if(!a.cost)return 0;let c=a.cost;if(id==='overthrow'&&(targetId?find(s,targetId)?.status.clinch===u.id:live(s).some(x=>x.status.clinch===u.id)))c--;if(u.status.redline&&id!=='redline')c=Math.max(1,c-2);if(u.status.fatigue)c+=2;return c;}
+function unitActionCost(s,u,id,targetId){const a=u?.actions.find(a=>a.id===id);if(!a)return null;if(!a.cost)return 0;let c=a.cost;if(id==='overthrow'&&(targetId?find(s,targetId)?.status.clinch===u.id:live(s).some(x=>x.status.clinch===u.id)))c--;if(u.status.redline&&id!=='redline')c=Math.max(1,c-2);if(u.status.fatigue)c+=2;return c;}
+export function actionCost(s,id,targetId){return unitActionCost(s,find(s,s.activeId),id,targetId);}
 // Dedicated seeded stream: ordinary powers only; deployable IDs/creation order do not affect the draw.
-const disruptorPowers=t=>t.actions.filter(a=>a.cost>0&&a.cost<8&&!a.ultimate&&!a.passive&&!a.lockImmune&&!a.scenarioCritical);
+const disruptorPowers=t=>t.actions.filter(isOrdinaryPower);
 function pickDisruptor(s,eligible){s.disruptorRng=(Math.imul(s.disruptorRng??0x6d2b79f5,1664525)+1013904223)>>>0;return eligible[Math.floor(s.disruptorRng/4294967296*eligible.length)].id;}
 const hardControlEligible=t=>!t.kind&&!t.status.controlWard&&!t.status.clinch&&!t.status.stun&&!t.status.taunt&&!t.status.recover;
 function removableImpairment(t){return !!(t.status.clinch||t.status.borrow||t.status.stun||t.status.taunt||t.status.delay||t.status.iniDebuff<0||(t.status.iniDebuff===undefined&&t.status.ini<0));}
 export function legalTargets(s,id){
  const u=find(s,s.activeId),a=u?.actions.find(a=>a.id===id);
- if(!a||s.outcome||!readyActorAllowed(s,u,a)||u.energy<actionCost(s,id)||u.status.stun||(u.status.clinch&&a.cost)||(u.status.borrow&&a.movement)||s.deployables.some(x=>x.kind==='disruptor'&&x.targetId===u.id&&x.lock===id))return [];
+ if(!a||s.outcome||!readyActorAllowed(s,u,a)||u.energy<actionCost(s,id)||u.status.stun||(u.status.clinch&&a.cost)||(u.status.borrow&&a.movement)||ordinaryPowerLocked(s,u,id)||(u.status.movementLock&&a.movement))return [];
  const possible=[...live(s),...s.deployables].filter(t=>{
   const ally=t.team===u.team,drone=!!t.kind;
   const yes=({unit:!drone,ally:ally&&!drone,other:ally&&!drone&&t!==u,foe:!ally&&!drone,hostile:!ally,self:t===u,drone:drone&&t.ownerId===u.id&&t.kind!=='disruptor'&&(t.hp<t.maxHp||!t.extended)})[a.target];
-  if(!yes||!readyTargetAllowed(s,u,a,t)||u.energy<actionCost(s,id,t.id))return false;
+  if(!yes||!held10TargetAllowed(s,u,a,t,(v,aid)=>unitActionCost(s,v,aid))||!readyTargetAllowed(s,u,a,t)||u.energy<actionCost(s,id,t.id))return false;
   if(id==='pursuit'&&(u.status.pursuit||u.status.commitment))return false;
   if(!ally&&(u.status.pursuit||u.status.commitment)&&t.id!==(u.status.pursuit||u.status.commitment))return false;
   if(id==='borrow')return !t.status.borrow&&t.actions.some(x=>x.cost&&x.movement);
@@ -73,7 +79,7 @@ export function legalSecondaryTargets(s,actionId,primaryId){
  return legalTargets(s,actionId).filter(id=>id!==primaryId);
 }
 function heal(s,a,t,n){const gain=Math.min(t.maxHp-t.hp,n);t.hp+=gain;E(s,'heal',a,t,{amount:gain});}
-function applyInitiativePenalty(s,a,t,reason){if(!t.hp||t.kind||readyControlBlocked(s,a,t,'initiative-delay'))return;applyInitiativeModifier(t,-2);E(s,'initiative-penalty',a,t,{amount:-2,round:s.round+1,reason});}
+function applyInitiativePenalty(s,a,t,reason){if(!t.hp||t.kind||readyControlBlocked(s,a,t,'initiative-delay'))return;applyTaggedNegative(s,a,t,'scheduled-delay',()=>{applyInitiativeModifier(t,-2);E(s,'initiative-penalty',a,t,{amount:-2,round:s.round+1,reason});});}
 function damage(s,a,t,n,mode,options={}){
  const {singleTarget=true,shieldOnly=0,constructBonus=0}=options;
  const original=t;const hostile=a.team!==t.team,direct=hostile&&['melee','projectile','direct','echo','counter'].includes(mode);
@@ -111,7 +117,7 @@ function damage(s,a,t,n,mode,options={}){
  if(actual&&t.maxShield!==undefined)t.incomingDamage=true;
  E(s,'impact',a,t,{amount:actual});
  if(!t.hp){
-  E(s,'ko',a,t);resetRig(t);
+  E(s,'ko',a,t);resetRig(t);candidateKO(s,t);
   for(const d of [...s.deployables])if(d===t||d.targetId===t.id||d.ownerId===t.id)retire(s,d);
   readyOnKO(s,t,retire);
   if(t.id==='grit')for(const k of ['pursuit','commitment','rhythm','rhythmTarget','redline','fatigue'])delete t.status[k];
@@ -150,9 +156,10 @@ function executeRig(s,u,t,a,secondary,before){
  }
  end(s,u,before);return {ok:true,events:s.events};
 }
-function drone(s,u,t,kind){for(const old of [...s.deployables])if(old.kind===kind&&old.ownerId===u.id)retire(s,old);const d={id:kind+'-'+(++s.serial),kind,name:kind+' drone',team:u.team,ownerId:u.id,targetId:t.id,maxHp:kind==='guard'?25:20,expires:s.round+2,status:{}};d.hp=d.maxHp;if(kind==='guard')d.charges=3;if(kind==='disruptor'){const eligible=disruptorPowers(t);d.lock=pickDisruptor(s,eligible);}s.deployables.push(d);E(s,'deploy',u,d,{assignedTo:t.id});}
-function end(s,u,before){for(const d of [...s.deployables])if(d.targetId===u.id){if(d.kind==='patch'&&u.hp)heal(s,d,u,8);if(d.kind==='disruptor')retire(s,d);}if(before.regen&&u.hp){heal(s,u,u,Math.ceil(u.maxHp*.05));if(!--u.status.regen)delete u.status.regen;}for(const k of ['stun','clinch','taunt','borrow','pursuit','commitment','light','controlWard'])if(before[k]&&u.status[k]===before[k])delete u.status[k];if(before.stun||before.clinch)u.status.recover=1;else delete u.status.recover;if(u.hp&&before.redline&&!--u.status.redline){delete u.status.redline;u.status.fatigue=1;}if(before.fatigue)delete u.status.fatigue;if(u.id==='rig'&&u.hp)endRigTurn(u,before,(...args)=>E(s,...args));readyTurnEnd(s,u,{damage});s.done.push(u.id);advance(s);}
-export function perform(s,id,targetId,secondaryId){const u=find(s,s.activeId),t=find(s,targetId);if(!u||s.outcome)return {ok:false,events:[]};const a=u.actions.find(x=>x.id===id),skip=id==='pass'&&(u.status.stun||u.status.clinch||u.actions.every(a=>legalTargets(s,a.id).length===0));if(!skip&&(!a||!legalTargets(s,id).includes(targetId)))return {ok:false,events:[]};const secondaryOptions=legalSecondaryTargets(s,id,targetId);if(secondaryOptions.length?!secondaryOptions.includes(secondaryId):secondaryId!=null)return {ok:false,events:[]};const secondary=find(s,secondaryId);s.events=[];const before={...u.status};if(skip){readyOnSkip(s,u);E(s,'pass',u,u);end(s,u,before);return {ok:true,events:s.events};}const cost=actionCost(s,id,t.id);u.energy=cap(u.energy-cost+(!a.cost||id==='borrow'?1:0));E(s,'action',u,t,{actionId:id});if(u.id==='rig')return executeRig(s,u,t,a,secondary,before);let n=readyActionDamage(s,u,a,t);
+function drone(s,u,t,kind){for(const old of [...s.deployables])if(old.kind===kind&&old.ownerId===u.id)retire(s,old);const d={id:kind+'-'+(++s.serial),kind,name:kind+' drone',team:u.team,ownerId:u.id,targetId:t.id,maxHp:kind==='guard'?25:20,expires:s.round+2,status:{}};d.hp=d.maxHp;if(kind==='guard')d.charges=3;if(kind==='disruptor'){const eligible=disruptorPowers(t);applyTaggedNegative(s,u,t,'silence',()=>{d.lock=pickDisruptor(s,eligible);});}s.deployables.push(d);E(s,'deploy',u,d,{assignedTo:t.id});}
+function end(s,u,before){for(const d of [...s.deployables])if(d.targetId===u.id){if(d.kind==='patch'&&u.hp)heal(s,d,u,8);if(d.kind==='disruptor')retire(s,d);}if(before.regen&&u.hp){heal(s,u,u,Math.ceil(u.maxHp*.05));if(!--u.status.regen)delete u.status.regen;}for(const k of ['stun','clinch','taunt','borrow','pursuit','commitment','light','controlWard'])if(before[k]&&u.status[k]===before[k])delete u.status[k];if(before.stun||before.clinch)u.status.recover=1;else delete u.status.recover;if(u.hp&&before.redline&&!--u.status.redline){delete u.status.redline;u.status.fatigue=1;}if(before.fatigue)delete u.status.fatigue;if(u.id==='rig'&&u.hp)endRigTurn(u,before,(...args)=>E(s,...args));readyTurnEnd(s,u,{damage});candidateTurnEnd(s,u);s.done.push(u.id);advance(s);}
+export function canPass(s){const u=find(s,s.activeId);return !!u&&!s.outcome&&!!(u.status.stun||u.status.clinch||held10PassAllowed(s,u)||u.actions.every(a=>legalTargets(s,a.id).length===0));}
+export function perform(s,id,targetId,secondaryId){const u=find(s,s.activeId),t=find(s,targetId);if(!u||s.outcome)return {ok:false,events:[]};const a=u.actions.find(x=>x.id===id),skip=id==='pass'&&canPass(s);if(!skip&&(!a||!legalTargets(s,id).includes(targetId)))return {ok:false,events:[]};const secondaryOptions=legalSecondaryTargets(s,id,targetId);if(secondaryOptions.length?!secondaryOptions.includes(secondaryId):secondaryId!=null)return {ok:false,events:[]};const secondary=find(s,secondaryId);s.events=[];const before={...u.status};if(skip){readyOnSkip(s,u);E(s,'pass',u,u);end(s,u,before);return {ok:true,events:s.events};}const cost=actionCost(s,id,t.id);u.energy=cap(u.energy-cost+((!a.cost&&!a.noBasicRefund)||id==='borrow'?1:0));E(s,'action',u,t,{actionId:id});if(u.id==='held-10'){executeHeld10(s,u,t,a,(v,aid)=>unitActionCost(s,v,aid));end(s,u,before);return {ok:true,events:s.events};}if(u.id==='rig')return executeRig(s,u,t,a,secondary,before);let n=readyActionDamage(s,u,a,t);
 const rhythmTrack=u.id==='grit'&&t.team!==u.team;
 if(rhythmTrack&&u.status.rhythmTarget!==t.id){u.status.rhythm=0;if(t.kind)delete u.status.rhythmTarget;else u.status.rhythmTarget=t.id;}
 const uppercut=id==='combination'&&u.status.rhythm===3;
@@ -163,16 +170,39 @@ if(rhythmTrack&&u.hp&&damageResult?.amount>0&&!damageResult.evaded&&actualTarget
  if(u.status.rhythmTarget!==actualTarget.id){u.status.rhythm=0;u.status.rhythmTarget=actualTarget.id;}
  u.status.rhythm=cap((u.status.rhythm??0)+(id==='pursuit'?2:1),3);
 }
-if(uppercut&&u.hp&&damageResult?.amount>0&&actualTarget.hp&&hardControlEligible(actualTarget)&&!readyControlBlocked(s,u,actualTarget,'stun')){actualTarget.status.stun=1;readyOnSkip(s,actualTarget);}
+if(uppercut&&u.hp&&damageResult?.amount>0&&actualTarget.hp&&hardControlEligible(actualTarget)&&!readyControlBlocked(s,u,actualTarget,'stun')){applyTaggedNegative(s,u,actualTarget,'stun',()=>{actualTarget.status.stun=1;readyOnSkip(s,actualTarget);});}
 if(n&&!a.cost&&before.light&&u.hp&&actualTarget.hp&&!damageResult?.evaded)damage(s,u,actualTarget,Math.max(1,Math.floor(a.d/2)),'echo',{noRoute:true,noCounter:true});
 if(a.effect&&t.hp&&!t.status.protection)t.status.protection={expires:s.round+1};
 readyAction(s,u,t,a,damageResult,{heal,damage,retire});
-if(u.hp&&t.hp&&!damageResult?.evaded)switch(id){case'bias':if(t.team===u.team)t.status.light=1;else if(!readyControlBlocked(s,u,t,'initiative-delay'))applyInitiativeModifier(t,-3);break;
-case'borrow':t.status.borrow=1;break;case'current':case'open':for(const v of live(s)){if(v.team===u.team){applyInitiativeModifier(v,3);if(id==='open')v.status.regen=2;}else if(id==='open'&&!readyControlBlocked(s,u,v,'initiative-delay'))applyInitiativeModifier(v,-3);}break;
-case'square':t.status.taunt=u.id;break;case'clinch':if(actualTarget.hp&&hardControlEligible(actualTarget)){actualTarget.status.clinch=u.id;readyOnSkip(s,actualTarget);u.status.commitment=actualTarget.id;delete before.commitment;}break;case'pursuit':if(!t.hp)break;u.status.pursuit=t.id;delete before.pursuit;break;
-case'overthrow':if(t.status.clinch===u.id)delete t.status.clinch;for(const k of ['commitment','pursuit'])if(u.status[k]===t.id)delete u.status[k];if(actualTarget===t&&t.status.thrownRound!==s.round&&!readyControlBlocked(s,u,t,'initiative-delay')){t.status.thrownRound=s.round;const pending=s.order.filter(i=>!s.done.includes(i)&&find(s,i)?.hp>0);if(!s.done.includes(t.id)){if(pending.at(-1)!==t.id){s.order=[...s.order.filter(i=>i!==t.id),t.id];E(s,'queue-delay',u,t,{round:s.round});}}else if(!t.status.delay){t.status.delay=1;E(s,'queue-delay',u,t,{round:s.round+1});}}break;case'redline':u.status.redline=3;delete before.redline;break;
+if(u.hp&&t.hp&&!damageResult?.evaded)switch(id){case'bias':if(t.team===u.team)t.status.light=1;else if(!readyControlBlocked(s,u,t,'initiative-delay'))applyTaggedNegative(s,u,t,'scheduled-delay',()=>applyInitiativeModifier(t,-3));break;
+case'borrow':applyTaggedNegative(s,u,t,'movement-lock',()=>{t.status.borrow=1;});break;case'current':case'open':for(const v of live(s)){if(v.team===u.team){applyInitiativeModifier(v,3);if(id==='open')v.status.regen=2;}else if(id==='open'&&!readyControlBlocked(s,u,v,'initiative-delay'))applyTaggedNegative(s,u,v,'scheduled-delay',()=>applyInitiativeModifier(v,-3));}break;
+case'square':applyTaggedNegative(s,u,t,'taunt',()=>{t.status.taunt=u.id;});break;case'clinch':if(actualTarget.hp&&hardControlEligible(actualTarget)){applyTaggedNegative(s,u,actualTarget,'movement-lock',()=>{actualTarget.status.clinch=u.id;readyOnSkip(s,actualTarget);u.status.commitment=actualTarget.id;delete before.commitment;});}break;case'pursuit':if(!t.hp)break;u.status.pursuit=t.id;delete before.pursuit;break;
+case'overthrow':if(t.status.clinch===u.id)delete t.status.clinch;for(const k of ['commitment','pursuit'])if(u.status[k]===t.id)delete u.status[k];if(actualTarget===t&&t.status.thrownRound!==s.round&&!readyControlBlocked(s,u,t,'initiative-delay')){t.status.thrownRound=s.round;const pending=s.order.filter(i=>!s.done.includes(i)&&find(s,i)?.hp>0);if(!s.done.includes(t.id)){if(pending.at(-1)!==t.id){applyTaggedNegative(s,u,t,'scheduled-delay',()=>{s.order=[...s.order.filter(i=>i!==t.id),t.id];E(s,'queue-delay',u,t,{round:s.round});});}}else if(!t.status.delay){applyTaggedNegative(s,u,t,'scheduled-delay',()=>{t.status.delay=1;E(s,'queue-delay',u,t,{round:s.round+1});});}}break;case'redline':u.status.redline=3;delete before.redline;break;
 case'patch':case'guard':case'disruptor':drone(s,u,t,id);break;case'service':heal(s,u,t,12);if(!t.extended){t.expires++;t.extended=true;}break;
 case'override':heal(s,u,t,30);{const holder=find(s,t.status.clinch);if(holder?.status.commitment===t.id)delete holder.status.commitment;}for(const k of ['stun','borrow','clinch','taunt','delay'])delete t.status[k];cleanseNegativeInitiative(t);for(const d of [...s.deployables])if(d.kind==='disruptor'&&d.targetId===t.id)retire(s,d);t.status.controlWard=1;break;case'repair':heal(s,u,t,Math.ceil(t.maxHp*.15));break;}
 end(s,u,before);return {ok:true,events:s.events};}
 export function enemyTurn(s){const u=find(s,s.activeId);if(u?.team!=='enemy')return {ok:false,events:[]};const options=[];for(const a of u.actions)for(const id of legalTargets(s,a.id)){const t=find(s,id);let rank=a.d??0;if(a.id==='repair')rank=t.maxHp-t.hp>=8?10:0;if(a.effect)rank=t.hp/t.maxHp<.55&&!t.status.protection?8:0;if(a.d){rank+=(t.hp<=a.d?5:0)+(t.kind==='patch'?2:0)-(t.hp/t.maxHp)*.2;}options.push({a,id,rank});}options.sort((a,b)=>b.rank-a.rank);const best=options[0];return best?perform(s,best.a.id,best.id):perform(s,'pass');}
 
+
+export function previewCandidateAction(s,actionId,targetId){
+ const u=find(s,s.activeId),t=find(s,targetId),a=u?.actions.find(a=>a.id===actionId);
+ if(u?.id!=='held-10'||!a||!s.candidateIds?.includes('held-10'))return {legal:false,disabledReason:'Candidate fixture not active.',effects:[]};
+ if(!t||!t.hp)return {legal:false,disabledReason:'Choose a living eligible target.',effects:[],cost:actionCost(s,actionId)};
+ const legal=legalTargets(s,actionId).includes(targetId),preview=held10Preview(s,u,t,a,(v,id)=>unitActionCost(s,v,id));
+ const cost=actionCost(s,actionId,targetId);
+ return {legal,cost,actionId,targetId,effects:legal?preview.effects:[],disabledReason:legal?null:u.energy<cost?'Insufficient energy.':u.status.stun||u.status.clinch?'Action restricted by control.':ordinaryPowerLocked(s,u,actionId)?'Power is sealed.':preview.disabledReason};
+}
+function hasPendingAlliedDamage(s){
+ const allied=id=>s.units.some(u=>u.id===id&&u.team==='hero');
+ if((s.pendingDamage??[]).some(x=>x.pending!==false&&(x.team==='hero'||allied(x.ownerId??x.sourceId))))return true;
+ return s.units.some(u=>u.hp>0&&(u.team==='hero'&&(u.status.tension||(u.status.channel?.pendingDamage&&u.status.channel.pending!==false))||[u.status.burn,u.status.bleed].some(x=>x&&typeof x==='object'&&(x.team==='hero'||allied(x.ownerId??x.sourceId)))));
+}
+export function canRetreat(s){
+ if(s.outcome||!s.candidateIds?.includes('held-10'))return false;
+ const allies=live(s).filter(u=>u.team==='hero');
+ return !!allies.length&&allies.every(u=>!u.actions.some(a=>a.d>0))&&!hasPendingAlliedDamage(s);
+}
+export function retreat(s,{confirm=false}={}){
+ if(!confirm||!canRetreat(s))return {ok:false,events:[]};
+ s.events=[];s.outcome='defeat';s.activeId=null;E(s,'retreat',null,null,{confirmed:true});readyEndEncounter(s,retire);return {ok:true,events:s.events};
+}
