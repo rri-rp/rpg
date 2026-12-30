@@ -1,3 +1,4 @@
+import {held14Absorb} from './held-14.mjs';
 import {applyTaggedNegative} from './candidate-status.mjs';
 import {applyInitiativeModifier} from './combat-initiative.mjs';
 // Staging fixtures only. Dec 17 working kits, NOT final balance / art / release.
@@ -142,6 +143,7 @@ export function readyMitigate(s,a,t,n,mode,retire,{mitigationScale=1}={}){
   event(s,'shield',owner(s,sh),t,{amount:spend,pool:'borrowed'});
   if(!sh.hp)removeShield(s,t);
  }
+ n=held14Absorb(s,a,t,n);
  if(t.layers&&n>0){
   let lost=0;
   for(const l of layers(t))if(!l.effect&&l.hp>0&&n>0){
