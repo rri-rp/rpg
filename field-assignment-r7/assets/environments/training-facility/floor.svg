@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ground line y=562 in this 1688x780 (2x) canvas = 72% of height; on the 844x390 stage that is y=281 (72%). Characters stand with feet on/near this line; floor plane extends below it. Transparent above y=562. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1688 780" role="img" aria-labelledby="title">
+<title id="title">Training facility polished floor</title>
+
+<defs>
+<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFE8DA"/><stop offset=".35" stop-color="#DCD3C1"/><stop offset="1" stop-color="#B9AE9B"/></linearGradient>
+<clipPath id="floorclip"><polygon points="0,562 1688,562 1688,780 0,780"/></clipPath>
+</defs>
+<g clip-path="url(#floorclip)">
+<rect x="0" y="562" width="1688" height="218" fill="url(#floor)"/>
+<polygon points="0,562 620,562 260,780 0,780" fill="#FFFFFF" opacity=".20"/>
+<polygon points="1120,562 1688,562 1688,780 1420,780" fill="#1E2A44" opacity=".09"/>
+<ellipse cx="180" cy="668" rx="120" ry="20" fill="#F26B1D" opacity=".16"/><path d="M146 590 V742 M188 590 V762 M224 590 V726" stroke="#F26B1D" stroke-width="15" opacity=".13" stroke-linecap="round"/><ellipse cx="520" cy="668" rx="120" ry="20" fill="#1FA8A0" opacity=".16"/><path d="M486 590 V742 M528 590 V762 M564 590 V726" stroke="#1FA8A0" stroke-width="15" opacity=".13" stroke-linecap="round"/><ellipse cx="844" cy="668" rx="120" ry="20" fill="#F5A623" opacity=".16"/><path d="M810 590 V742 M852 590 V762 M888 590 V726" stroke="#F5A623" stroke-width="15" opacity=".13" stroke-linecap="round"/><ellipse cx="1168" cy="668" rx="120" ry="20" fill="#35B6E8" opacity=".16"/><path d="M1134 590 V742 M1176 590 V762 M1212 590 V726" stroke="#35B6E8" stroke-width="15" opacity=".13" stroke-linecap="round"/><ellipse cx="1508" cy="668" rx="120" ry="20" fill="#F26B1D" opacity=".16"/><path d="M1474 590 V742 M1516 590 V762 M1552 590 V726" stroke="#F26B1D" stroke-width="15" opacity=".13" stroke-linecap="round"/>
+<path d="M0 596 H1688" stroke="#1E2A44" stroke-width="4" opacity="0.18"/><path d="M0 640 H1688" stroke="#1E2A44" stroke-width="4" opacity="0.22"/><path d="M0 700 H1688" stroke="#1E2A44" stroke-width="4" opacity="0.26"/>
+<path d="M844 562 L-260 780" stroke="#F26B1D" stroke-width="10" opacity=".9"/><path d="M844 562 L60 780" stroke="#F26B1D" stroke-width="10" opacity=".9"/><path d="M844 562 L380 780" stroke="#F26B1D" stroke-width="10" opacity=".9"/><path d="M844 562 L700 780" stroke="#F26B1D" stroke-width="10" opacity=".9"/><path d="M844 562 L988 780" stroke="#F26B1D" stroke-width="10" opacity=".9"/><path d="M844 562 L1308 780" stroke="#F26B1D" stroke-width="10" opacity=".9"/><path d="M844 562 L1628 780" stroke="#F26B1D" stroke-width="10" opacity=".9"/><path d="M844 562 L1948 780" stroke="#F26B1D" stroke-width="10" opacity=".9"/>
+<!-- center qualification lane -->
+<polygon points="724,562 964,562 1080,780 608,780" fill="#C9C4E4" opacity=".28"/>
+<path d="M724 562 L608 780 M964 562 L1080 780" stroke="#1E2A44" stroke-width="7"/>
+<ellipse cx="844" cy="706" rx="190" ry="34" fill="none" stroke="#1FA8A0" stroke-width="9" opacity=".75"/>
+<ellipse cx="844" cy="706" rx="120" ry="21" fill="none" stroke="#F26B1D" stroke-width="7" stroke-dasharray="26 16"/>
+<!-- painted scuffs -->
+<g stroke="#1E2A44" stroke-width="5" stroke-linecap="round" opacity=".22" fill="none">
+<path d="M300 700 q60-14 118 2"/><path d="M1210 724 q70-16 132 0"/><path d="M520 752 q44-10 88 0"/>
+</g>
+<!-- hazard ticks along ground line -->
+<rect x="0" y="562" width="1688" height="20" fill="#F5A623"/>
+<path d="M70 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M156 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M242 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M328 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M414 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M500 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M586 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M672 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M758 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M844 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M930 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M1016 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M1102 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M1188 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M1274 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M1360 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M1446 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M1532 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/><path d="M1618 574 l26-12" stroke="#1E2A44" stroke-width="8" stroke-linecap="round"/>
+<path d="M0 562 H1688 M0 582 H1688" stroke="#1E2A44" stroke-width="7"/>
+</g>
+
+</svg>

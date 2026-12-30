@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+<title id="title">Deploy ring</title>
+
+<ellipse cx="128" cy="150" rx="108" ry="46" fill="#F26B1D" opacity=".18"/>
+<ellipse cx="128" cy="150" rx="108" ry="46" fill="none" stroke="#F26B1D" stroke-width="16" stroke-dasharray="58 26"/>
+<ellipse cx="128" cy="150" rx="70" ry="29" fill="none" stroke="#1E2A44" stroke-width="8"/>
+<path d="M232 150 L248 150" stroke="#F5A623" stroke-width="9" stroke-linecap="round"/><path d="M218 172 L232 177" stroke="#F5A623" stroke-width="9" stroke-linecap="round"/><path d="M180 188 L188 197" stroke="#F5A623" stroke-width="9" stroke-linecap="round"/><path d="M128 194 L128 204" stroke="#F5A623" stroke-width="9" stroke-linecap="round"/><path d="M76 188 L68 197" stroke="#F5A623" stroke-width="9" stroke-linecap="round"/><path d="M38 172 L24 177" stroke="#F5A623" stroke-width="9" stroke-linecap="round"/><path d="M24 150 L8 150" stroke="#F5A623" stroke-width="9" stroke-linecap="round"/><path d="M38 128 L24 123" stroke="#F5A623" stroke-width="9" stroke-linecap="round"/><path d="M76 112 L68 103" stroke="#F5A623" stroke-width="9" stroke-linecap="round"/><path d="M128 106 L128 96" stroke="#F5A623" stroke-width="9" stroke-linecap="round"/><path d="M180 112 L188 103" stroke="#F5A623" stroke-width="9" stroke-linecap="round"/><path d="M218 128 L232 123" stroke="#F5A623" stroke-width="9" stroke-linecap="round"/>
+<g fill="none" stroke="#1FA8A0" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+<path d="M84 104 L128 64 L172 104"/><path d="M84 140 L128 100 L172 140" opacity=".65"/>
+</g>
+</svg>
