@@ -9,20 +9,20 @@
       <div class="title-eyebrow"><span class="signal-mark"></span> INSTITUTION / FIELD OPERATIONS</div>
       <h1 class="title-wordmark">OUTLIERS</h1><p class="title-chapter">CHAPTER ONE <span>FIRST DAY</span></p>
       <div class="title-actions" aria-label="Main menu">
-        <button id="continue-button" class="command-button primary"><span>Continue training</span><span class="chevron" aria-hidden="true">›</span></button>
+        <button id="continue-button" class="command-button primary"><span>Start campaign</span><span class="chevron" aria-hidden="true">›</span></button>
         <button id="start-button" class="command-button secondary"><span>Personnel</span><span class="chevron" aria-hidden="true">›</span></button>
-        <button class="command-button secondary" data-view="levels"><span>Operations</span><span class="chevron" aria-hidden="true">›</span></button>
+        
       </div>
-      <p class="build-tag">DEVELOPMENT REVIEW R3 <span>•</span> L01</p>
+      <p class="build-tag">DEVELOPMENT REVIEW R4 <span>•</span> L01</p>
     </div>
   </section>
   <div class="command-top" aria-label="Command navigation">
     <button class="back-button" data-view="home" aria-label="Back to title screen"><span aria-hidden="true">‹</span> Title</button>
     <div class="wordmark">OUTLIERS<span> / CHAPTER ONE</span></div>
-    <div class="top-actions"><button class="text-nav" data-view="hr">Personnel</button><button class="text-nav" data-view="levels">Operations</button></div>
+    <div class="top-actions"><button class="text-nav" data-view="hr">Personnel</button><button class="text-nav" data-view="levels">Campaign</button></div>
   </div>
   <section class="command-section personnel-section" data-screen="hr" hidden aria-label="Personnel allocation">
-    <div class="assignment-header"><div><span class="eyebrow">LEVEL 01 · TRAINING CELL</span><h1>Field Assignment</h1></div><div class="assignment-count"><span id="squad-count">3 / 3</span><span>PERSONNEL</span></div></div>
+    <div class="assignment-header"><div><span class="eyebrow" id="assignment-level">PERSONNEL / ROSTER</span><h1>Field Assignment</h1></div><div class="assignment-count"><span id="squad-count">3 / 3</span><span>PERSONNEL</span></div></div>
     <div class="assignment-body">
       <div class="lineup-stage" aria-label="Assigned personnel lineup">
         <div class="stage-landmark" aria-hidden="true"><span>OUTLIERS</span><span>01</span></div>
@@ -34,12 +34,12 @@
     <div class="personnel-dock">
       <div class="dock-head"><div class="dock-heading"><strong>Personnel</strong><span id="personnel-totals"></span></div><div class="roster-filter"><input id="person-search" placeholder="Search" aria-label="Search personnel" autocomplete="off"><select id="person-filter" aria-label="Filter personnel"><option>Ready</option><option>All</option><option>Outliers</option><option>FMS</option><option>Held</option></select></div></div>
       <div id="personnel-list" class="personnel-strip" aria-label="Candidate personnel"></div>
-      <div class="dock-deploy"><button id="deploy-button" class="command-button primary"><span>Enter training</span><span class="chevron" aria-hidden="true">›</span></button></div>
+      <div class="dock-deploy"><button id="deploy-button" class="command-button primary"><span id="deploy-label">Choose level</span><span class="chevron" aria-hidden="true">›</span></button></div>
     </div>
   </section>
-  <section class="command-section operations-section" data-screen="levels" hidden aria-label="Operations plan">
-    <div class="assignment-header"><div><span class="eyebrow">CHAPTER ONE / OPERATION OVERVIEW</span><h1>Operations</h1></div><span id="level-count" class="eyebrow"></span></div>
-    <div class="operations-layout"><div id="level-list"></div><article id="level-detail" class="operation-inspector"></article></div>
+  <section class="command-section operations-section" data-screen="levels" hidden aria-label="Campaign level selection">
+    <div class="assignment-header"><div><span class="eyebrow">CHAPTER ONE / SELECT YOUR NEXT MISSION</span><h1>Campaign</h1></div><span id="level-count" class="eyebrow"></span></div>
+    <div class="operations-layout"><div class="campaign-board"><div class="campaign-legend"><span><i class="legend-ready"></i> Available</span><span><i class="legend-cleared"></i> Cleared</span><span><i class="legend-locked"></i> Locked</span></div><div id="level-list" aria-label="All 30 campaign levels"></div><p class="campaign-board-note">Advance sequentially as encounters are implemented.</p></div><article id="level-detail" class="operation-inspector" aria-live="polite"></article></div>
   </section>
 </main>
 <main id="app" aria-busy="true" hidden>

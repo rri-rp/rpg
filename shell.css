@@ -92,3 +92,36 @@
  .title-eyebrow{font-size:9px;letter-spacing:.025em}
  .title-actions{width:min(100%,213px)}
 }
+
+/* Campaign progression — continuous 30-level board, no fake encounters. */
+.campaign-board{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px;background:#15283b;border:1px solid var(--line)}
+.campaign-legend{display:flex;gap:13px;align-items:center;flex-wrap:wrap;font-size:12px;font-weight:750;color:#ced7df}
+.campaign-legend span{display:flex;align-items:center;gap:5px}
+.campaign-legend i{width:9px;height:9px;display:inline-block;border:1px solid currentColor;background:currentColor;border-radius:1px}
+.legend-ready{color:#f5792e}.legend-cleared{color:#89e2b4}.legend-locked{color:#788696}
+.campaign-board #level-list{min-height:0;overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:#b87d58 #192a38}
+.campaign-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#command .campaign-tile{display:flex;min-width:0;min-height:clamp(52px,9vh,85px);flex-direction:column;justify-content:center;align-items:center;gap:4px;background:#25394d;border:1px solid #718091;color:#f7efe3;padding:5px 1px;touch-action:manipulation}
+#command .campaign-tile.locked{color:#a6b0bc;background:#24303d;border-color:#485869;opacity:1}
+#command .campaign-tile.available{background:#513522;border:2px solid #ff8e46;color:#fff1df;box-shadow:inset 0 0 12px #f5792e33}
+#command .campaign-tile.cleared{background:#173d39;border:2px solid #89e2b4;color:#aff6d3}
+#command .campaign-tile.selected{outline:2px solid #f4edde;outline-offset:-4px}
+#command .campaign-tile:not(:disabled):hover{filter:brightness(1.2)}
+.campaign-number{font-size:clamp(21px,3.5vw,40px);font-weight:950;line-height:1;letter-spacing:-.04em}
+.campaign-state{font-size:10px;font-weight:850;letter-spacing:.08em}
+.campaign-board-note{margin:0;color:#b1bdc9;font-size:11px}
+.operation-status.cleared{color:#89e2b4}.operation-result{color:#f3bd8b;font-weight:750}
+@media(max-height:520px) and (orientation:landscape){
+ .campaign-board{padding:5px;gap:4px}.campaign-grid{gap:3px}
+ #command .campaign-tile{min-height:44px;gap:2px;padding:2px 0}.campaign-number{font-size:22px}
+ .campaign-state{font-size:9px;letter-spacing:.025em}.campaign-legend{gap:8px;font-size:10px}
+ .campaign-board-note{font-size:9px}.operation-inspector .command-button{min-height:44px;margin-top:5px}
+}
+@media(orientation:portrait){
+ .campaign-board{padding:7px;gap:6px}.campaign-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ #command .campaign-tile{min-height:44px;gap:2px}.campaign-number{font-size:23px}.campaign-state{font-size:9px}
+ .operations-layout{grid-template-rows:minmax(220px,1.25fr) minmax(150px,.75fr)}
+}
+.campaign-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.campaign-actions .command-button{flex:1;min-width:115px;white-space:nowrap;font-size:13px!important}
+@media(max-height:520px) and (orientation:landscape){.campaign-actions{gap:4px}.campaign-actions .command-button{min-width:100px;font-size:12px!important;padding:5px 7px}}
