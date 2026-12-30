@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+<title id="title">Flow wave</title>
+
+<path d="M10 150 Q60 84 112 132 T214 104 L246 78 L238 140 Q186 196 128 150 T10 196 Z" fill="#1FA8A0" opacity=".9" stroke="#1E2A44" stroke-width="7" stroke-linejoin="round"/>
+<path d="M18 128 Q68 70 120 112 T222 84" fill="none" stroke="#35B6E8" stroke-width="18" stroke-linecap="round"/>
+<path d="M18 176 Q68 122 120 158 T222 132" fill="none" stroke="#F6F1E7" stroke-width="11" stroke-linecap="round" opacity=".9"/>
+<polygon points="196,44 248,70 202,104" fill="#F26B1D" stroke="#1E2A44" stroke-width="7" stroke-linejoin="round"/>
+</svg>

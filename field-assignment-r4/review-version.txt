@@ -1,0 +1,4 @@
+OUTLIERS Field Assignment R4 — 30-level campaign selection and progression
+Source revision: 7ed298b032d7f81e8f1378a897986ea425ff9585
+Level 01 playable; levels 02–30 visible and locked until implementation and predecessor clear. Local progress supports completed levels and replay.
+162/162 checks; four prior replays unchanged. R3 Standard roster and all 59 assets preserved. No final release.
