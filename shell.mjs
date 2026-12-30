@@ -1,5 +1,6 @@
-import {personnel, levels, DEFAULT_SQUAD, SQUAD_SIZE, byId, validSquad, canLaunch, recoverSelection} from './campaign.mjs';
+import {personnel, levels, DEFAULT_SQUAD, SQUAD_SIZE, byId, isReviewPlayable, validSquad, canLaunch, recoverSelection} from './campaign.mjs';
 import {hasReviewArt,standingArt} from './review-art.mjs';
+import {developmentCandidateArt} from './presentation.mjs';
 const $=id=>document.getElementById(id);
 const FRAME='outliers-review-personnel-v1';
 const artIds=new Set(standingArt);
@@ -13,18 +14,18 @@ const standing=id=>artIds.has(id)?asset('./assets/personnel/'+id+'.webp'):null;
 // Pure transaction: the active three-person engineering fixture remains valid.
 // Preview and cancel never mutate the squad; a duplicate or held candidate cannot be committed.
 export function replaceSquadSlot(ids,index,candidateId){
- if(!validSquad(ids)||!Number.isInteger(index)||index<0||index>=SQUAD_SIZE||byId(candidateId)?.playable!==true)return ids.slice();
+ if(!validSquad(ids)||!Number.isInteger(index)||index<0||index>=SQUAD_SIZE||!isReviewPlayable(candidateId))return ids.slice();
  if(ids.includes(candidateId)&&ids[index]!==candidateId)return ids.slice();
  let next=ids.slice();next[index]=candidateId;
  return validSquad(next)?next:ids.slice();
 }
 function page(name){root.dataset.current=name;for(const x of root.querySelectorAll('[data-screen]'))x.hidden=x.dataset.screen!==name;for(const x of root.querySelectorAll('[data-view]')){if(x.dataset.view===name)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')}root.scrollTop=0;}
 function persist(){try{if(validSquad(squad))localStorage.setItem(FRAME,JSON.stringify({squad}))}catch{}}
-function picture(p,cls){const box=el('div',cls);const pending=el('div','art-pending','ART PENDING');box.append(pending);const path=standing(p?.id);if(path){const image=el('img','standing-art');image.alt='';image.draggable=false;image.decoding='async';image.onload=()=>box.classList.add('art-loaded');image.onerror=()=>{image.hidden=true;box.classList.remove('art-loaded')};image.src=path;box.append(image)}return box}
+function picture(p,cls){const box=el('div',cls);const pending=el('div','art-pending','ART PENDING');box.append(pending);const path=standing(p?.id)??(p?.readiness==='staged'?developmentCandidateArt(p.id):null);if(path){const image=el('img','standing-art');image.alt='';image.draggable=false;image.decoding='async';image.onload=()=>box.classList.add('art-loaded');image.onerror=()=>{image.hidden=true;box.classList.remove('art-loaded')};image.src=path;box.append(image)}return box}
 function slotFocus(i){slot=i;focused=squad[i];renderHR();}
 function candidateFocus(id){focused=id;renderHR();}
 function isPending(){return focused!==squad[slot]}
-function isEligible(p){return p?.playable===true&&(!squad.includes(p.id)||squad[slot]===p.id)}
+function isEligible(p){return p?.reviewPlayable===true&&validSquad(squad.map((id,i)=>i===slot?p.id:id))}
 function renderLineup(){
  const p=$('selected-personnel');p.replaceChildren();
  for(let i=0;i<SQUAD_SIZE;i++){
@@ -34,7 +35,7 @@ function renderLineup(){
   x.setAttribute('aria-pressed',String(i===slot));x.dataset.slot=String(i+1);
   const photo=picture(shown,'stage-portrait');photo.style.setProperty('--figure-height',String(artHeight[shown?.id]??.92));
   const ground=el('div','ground-light');ground.setAttribute('aria-hidden','true');
-  const label=el('div','figure-label');label.append(el('span','figure-index',String(i+1).padStart(2,'0')),el('strong','figure-name',shown?.name||'Vacant'),el('span','figure-role',preview?'PREVIEW — NOT ASSIGNED':shown?.role||'Role pending'));
+  const label=el('div','figure-label');label.append(el('span','figure-index',String(i+1).padStart(2,'0')),el('strong','figure-name',shown?.name||'Vacant'),el('span','figure-role',preview?'PREVIEW — NOT ASSIGNED':shown?.tier+' · '+(shown?.role||'Role pending')));
   const change=el('span','swap-label',i===slot?'REPLACE':'SELECT');label.append(change);
   x.append(ground,photo,label);p.append(x);
  }
@@ -46,14 +47,14 @@ function details(p){
  if(!p)p=byId(squad[slot]);
  const current=byId(squad[slot]);const d=$('person-detail');d.replaceChildren();
  const pending=isPending();const eligible=isEligible(p);
- const context=el('div','inspector-context');context.append(el('span','eyebrow',`SLOT ${String(slot+1).padStart(2,'0')}`),el('span','inspector-state'+(p.playable?' active':' hold'),p.playable?'READY':'KIT HELD'));
- const heading=el('h2','inspector-name',p.name);const meta=el('div','inspector-meta',`${p.faction} / ${p.role||'Role pending'}`);
+ const context=el('div','inspector-context');context.append(el('span','eyebrow',`SLOT ${String(slot+1).padStart(2,'0')}`),el('span','inspector-state'+(p.reviewPlayable?' active':' hold'),p.readiness==='staged'?'MECHANICS STAGED':p.reviewPlayable?'WORKING':'KIT HELD'));
+ const heading=el('h2','inspector-name',p.name);const meta=el('div','inspector-meta',`${p.tier} / ${p.faction} / ${p.role||'Role pending'}`);
  const body=el('div','inspector-body');
  if(p.abilities?.length){const list=el('ul','kit-list');for(const a of p.abilities){const item=el('li','');item.append(el('b','',typeof a==='string'?a:a.name));if(typeof a==='object'&&a.cost!=null)item.append(el('span','',a.cost+' EN'));list.append(item)}body.append(list)}
- if(!p.playable){body.append(el('p','kit-hold',p.note||'This personnel form remains gated.'))}
+ if(p.readiness==='staged'||!p.reviewPlayable){body.append(el('p','kit-hold',p.note||'This personnel form remains gated.'))}
  const bottom=el('div','inspector-controls');
  if(pending){
-  const prompt=eligible?`Replace ${current.name} with ${p.name}?`:p.playable?'Already assigned to another slot.':'Awaiting kit approval.';
+  const prompt=eligible?`Replace ${current.name} with ${p.name}?`:p.reviewPlayable?'Already assigned to another slot, or conflicting identity.':'Awaiting kit tests.';
   bottom.append(el('p','transaction-message',prompt));
   const controls=el('div','transaction-buttons');const confirm=btn('Confirm',()=>{squad=replaceSquadSlot(squad,slot,p.id);focused=squad[slot];persist();renderHR()},'command-button primary');confirm.disabled=!eligible;
   const cancel=btn('Cancel',()=>{focused=squad[slot];renderHR()},'command-button secondary');controls.append(cancel,confirm);bottom.append(controls);
@@ -62,18 +63,18 @@ function details(p){
 }
 function renderRoster(){
  const result=$('personnel-list');const scrollLeft=result.scrollLeft;result.replaceChildren();
- const match=p=>(filter==='All'||(filter==='Ready'?p.playable:filter==='Held'?!p.playable:p.faction===filter))&&p.name.toLowerCase().includes(query.toLowerCase());
+ const match=p=>(filter==='All'||(filter==='Ready'?p.reviewPlayable:filter==='Held'?!p.reviewPlayable:p.faction===filter))&&p.name.toLowerCase().includes(query.toLowerCase());
  const candidates=personnel.filter(match);
  for(const p of candidates){
-  const assigned=squad.indexOf(p.id);const x=btn('',()=>candidateFocus(p.id),'candidate'+(p.id===focused?' focused':'')+(p.playable?'':' held'));
-  x.setAttribute('aria-label',`${p.name}, ${p.role||'role pending'}, ${assigned>=0?'assigned to slot '+(assigned+1):p.playable?'available':'kit held'}`);
+  const assigned=squad.indexOf(p.id);const x=btn('',()=>candidateFocus(p.id),'candidate'+(p.id===focused?' focused':'')+(p.reviewPlayable?'':' held'));
+  x.setAttribute('aria-label',`${p.name}, ${p.role||'role pending'}, ${assigned>=0?'assigned to slot '+(assigned+1):p.readiness==='staged'?'mechanics staged, available':p.reviewPlayable?'working, available':'kit held'}`);
   x.setAttribute('aria-pressed',String(p.id===focused));
-  const portrait=picture(p,'candidate-portrait');const info=el('span','candidate-info');info.append(el('strong','candidate-name',p.name),el('span','candidate-role',assigned>=0?`SLOT ${String(assigned+1).padStart(2,'0')}`:p.playable?p.role||'Ready':'HELD'));
+  const portrait=picture(p,'candidate-portrait');const info=el('span','candidate-info');info.append(el('strong','candidate-name',p.name),el('span','candidate-role',assigned>=0?`SLOT ${String(assigned+1).padStart(2,'0')}`:p.readiness==='staged'?'STAGED · '+p.role:p.reviewPlayable?p.role||'Ready':'HELD'));
   x.append(portrait,info);result.append(x);
  }
  if(!candidates.length)result.append(el('p','empty','No personnel match.'));
  result.scrollLeft=scrollLeft;
- $('personnel-totals').textContent=`${personnel.filter(p=>p.playable).length} READY / ${personnel.length} FORMS`;
+ $('personnel-totals').textContent=`${personnel.filter(p=>p.readiness==='working').length} WORKING + ${personnel.filter(p=>p.readiness==='staged').length} STAGED / ${personnel.length} STANDARD`;
 }
 function renderHR(){renderLineup();details(byId(focused));renderRoster()}
 function selectLevel(level){
