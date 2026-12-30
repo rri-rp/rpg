@@ -12,9 +12,15 @@ if [ -n "$pack" ]; then
   done
 fi
 mkdir -p dist/assets
-rm -rf dist/assets/personnel
-cp index.html style.css engine.mjs combat-initiative.mjs candidate-status.mjs candidate-review.mjs held-10.mjs held-6.mjs held-5.mjs held-15.mjs rig.mjs ready-kits.mjs ui.mjs presentation.mjs review-art.mjs campaign.mjs encounter.mjs shell.mjs shell.css personnel.mjs levels.mjs dist/
-cp -R assets/. dist/assets/
+rm -rf dist/assets
+cp training-rules.mjs scene-catalog.mjs formation.mjs ability-lab.mjs lab-controls.mjs visual-pack.mjs index.html style.css engine.mjs combat-initiative.mjs candidate-status.mjs candidate-review.mjs held-10.mjs held-6.mjs held-5.mjs held-15.mjs rig.mjs ready-kits.mjs ui.mjs presentation.mjs review-art.mjs campaign.mjs encounter.mjs shell.mjs shell.css personnel.mjs levels.mjs dist/
+for path in assets/environments/training-facility/bg-far.svg assets/environments/training-facility/bg-mid.svg assets/environments/training-facility/floor.svg assets/grit.webp assets/icons/grit/clinch.svg assets/icons/grit/combination.svg assets/icons/grit/overthrow.svg assets/icons/grit/pursuit.svg assets/icons/grit/redline.svg assets/icons/grit/square.svg assets/icons/grit/uppercut.svg assets/icons/kika-bias.svg assets/icons/kika-borrowed-motion.svg assets/icons/kika-current.svg assets/icons/kika-impulse.svg assets/icons/kika-inertia.svg assets/icons/kika-open-flow.svg assets/kika.webp assets/loading/loading-screen.svg assets/personnel/bastion.webp assets/personnel/grit.webp assets/personnel/kika.webp assets/personnel/protocol.webp assets/personnel/rig.webp assets/personnel/rook.webp assets/personnel/tensile.webp assets/personnel/title.webp assets/protocol-support.webp assets/ui/active-ring.svg assets/ui/target-ring.svg assets/ui/turn-chip.svg assets/vfx/chevron-drag.svg assets/vfx/chevron-light.svg assets/vfx/constriction-bands.svg assets/vfx/damping-ring.svg assets/vfx/deploy-ring.svg assets/vfx/flow-wave.svg assets/vfx/grapple-lock.svg assets/vfx/grit-redline.svg assets/vfx/grit-taunt.svg assets/vfx/grit-throw.svg assets/vfx/grit-uppercut.svg assets/vfx/heal-sparkle.svg assets/vfx/impact-burst.svg assets/vfx/motion-swirl.svg assets/vfx/open-field.svg assets/vfx/pulse-ripple.svg assets/vfx/shield-pulse.svg assets/vfx/speed-lines.svg; do
+  if [ -f "$path" ]; then
+    mkdir -p "dist/$(dirname "$path")"
+    cp "$path" "dist/$path"
+  fi
+done
+printf 'export const revision = "%s";\n' "$(printf '%s' "${BUILD_SHA:-local}" | tr -cd 'a-zA-Z0-9_-')" > dist/revision.mjs
 rm -rf dist/assets/visual-refinement
 if [ -n "$pack" ]; then
   mkdir -p dist/assets/visual-refinement
