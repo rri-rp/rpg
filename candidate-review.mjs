@@ -9,8 +9,8 @@ export function candidateDisabledReason(state,action){
  const targets=state.units.filter(u=>u.hp&&(action.target==='self'?u===actor:action.target==='other'?u.team===actor.team&&u!==actor:action.target==='ally'?u.team===actor.team:u.team!==actor.team));
  return targets.length?previewCandidateAction(state,action.id,targets[0].id).disabledReason??'No eligible target.':'No eligible target.';
 }
-export function candidatePlan(state,actionId,targetId){
- const p=previewCandidateAction(state,actionId,targetId);
+export function candidatePlan(state,actionId,targetId,secondaryId){
+ const p=previewCandidateAction(state,actionId,targetId,secondaryId);
  if(!p.legal)return {legal:false,reason:p.disabledReason,lines:[]};
  const lines=[];
  for(const e of p.effects){
@@ -26,6 +26,11 @@ export function candidatePlan(state,actionId,targetId){
   if(e.keepRead)parts.push('Keep prediction on '+name(state,e.keepRead));
   if(e.spendCharges!=null)parts.push('Spend '+e.spendCharges+' charges on commit');
   if(e.clearRead)parts.push('Clear prediction'+(e.cashRead?' (+6 damage)':''));
+  if(e.igniteOnContact)parts.push('Ignite on contact: two 4-damage ticks');
+  if(e.consumeFlame!=null)parts.push('Consume '+e.consumeFlame+' flame ticks; no subsequent tick');
+  if(e.firebreakShield!=null)parts.push('Temporary shield '+e.firebreakShield+' through activation '+e.expiresAt);
+  if(e.relight)parts.push('Relight spent flame: two ticks');
+  if(e.extendFlame!=null)parts.push('Extend once to '+e.extendFlame+' ticks');
   if(e.stage!=null)parts.push('Injury tier '+e.stage);
   if(e.native!=null)parts.push('Native '+(Array.isArray(e.native)?e.native.join('+'):e.native)+' damage');
   if(e.echo!=null)parts.push('Echo '+(Array.isArray(e.echo)?e.echo.join('+'):e.echo));

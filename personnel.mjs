@@ -1,3 +1,4 @@
+import {held14Actions} from './held-14.mjs';
 import {held15Actions} from './held-15.mjs';
 // Public engineering fixture: actual private roster overlay is not tracked here.
 import {held5Actions} from './held-5.mjs';
@@ -417,7 +418,8 @@ const staged=Object.freeze({
  'held-5':{name:'Trial 05',role:'Damage',actions:held5Actions,issue:22},
  'held-6':{name:'Trial 06',role:'Support',actions:held6Actions,issue:25},
  'held-10':{name:'Trial 10',role:'Support',actions:held10Actions,issue:21},
- 'held-15':{name:'Trial 15',role:'Damage',actions:held15Actions,issue:23}
+ 'held-15':{name:'Trial 15',role:'Damage',actions:held15Actions,issue:23},
+ 'held-14':{name:'Trial 14',role:'Damage',actions:held14Actions,issue:24}
 });
 export const STAGED_REVIEW_IDS=Object.freeze(Object.keys(staged));
 // Optional authorized private mapping is an in-memory override. Public files

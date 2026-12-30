@@ -42,7 +42,7 @@ function addStatus(parent,u){const row=n('span','status-row');for(const [key,lab
 function makeActor(u,targets){
  const b=n('button','actor '+u.team+(state.activeId===u.id?' active':'')+(targets.includes(u.id)?' legal':'')+(!u.hp?' down':'')+(selected&&!targets.includes(u.id)?' illegal':''));
  b.dataset.id=u.id;const pos=visualPosition(state,u.id);putActor(b,pos);if(pos.link)b.classList.add('engaged');b.style.setProperty('--height',(HEIGHTS[u.id]??184)/390*100+'%');b.setAttribute('aria-label',u.name+', '+u.hp+' of '+u.maxHp+' HP'+(u.maxShield!=null?', '+(u.shield??0)+' personal shield':'')+(u.status.bastionShield?', '+u.status.bastionShield.hp+' temporary shield':''));b.addEventListener('click',()=>choose(u.id));
- const info=n('span','unit-info'),hp=n('span','hp-num',String(u.hp)),bar=n('span','hpbar'),fill=n('i');fill.style.width=(100*u.hp/u.maxHp)+'%';bar.append(fill);info.append(hp,bar);if(u.maxShield!=null||u.status.bastionShield){const shield=n('span','shield-label',String((u.shield??0)+(u.status.bastionShield?.hp??0))+' SH');info.append(shield)}addStatus(info,u);
+ const info=n('span','unit-info'),hp=n('span','hp-num',String(u.hp)),bar=n('span','hpbar'),fill=n('i');fill.style.width=(100*u.hp/u.maxHp)+'%';bar.append(fill);info.append(hp,bar);if(u.maxShield!=null||u.status.bastionShield||u.status.firebreakShield){const shield=n('span','shield-label',String((u.shield??0)+(u.status.bastionShield?.hp??0)+(u.status.firebreakShield?.hp??0))+' SH');info.append(shield)}addStatus(info,u);
  b.append(info,img(unitArt(u),'sprite'),n('i','shadow'));
  if(u.id==='grit'){
   setPose(b,gritPose(state));
@@ -110,7 +110,7 @@ function render(){
  $('#actor-name').textContent=current?.name||'Match complete';const action=actualAction(selected);
  cap(action? action.name+' — '+describe(action)+(rigForecast(state,action.id)?.primed?' · PRIMED':'')+(targets.length?(primaryTarget?' · choose a second target':' · choose target'):''):playing?(current.id==='grit'?'Rhythm '+(current.status.rhythm||0)+'/3'+(engagement(state)?' · Engaged with '+unit(engagement(state).target).name:' · Choose an action'):'Choose an action.'):state.outcome?'':current?.name+' is acting.');
  renderCandidatePreview();
- const rhythmRow=$('#grit-rhythm');rhythmRow.replaceChildren();
+ const rhythmRow=$('#grit-rhythm');rhythmRow.replaceChildren();rhythmRow.removeAttribute('aria-label');
  rhythmRow.hidden=!playing||!['grit','rook','tensile','bastion'].includes(current.id)&&!stagedTurn();let gritHud=gritFollowUp(state);
  if(!rhythmRow.hidden&&current.id==='grit'){
   const {rhythm,target,redline,fatigue}=gritHud;
@@ -123,6 +123,7 @@ function render(){
   if(stagedTurn()){
    rhythmRow.append(n('span','rhythm-label','MECHANICS STAGED · STANDARD'));
    if(current.id==='held-5')rhythmRow.append(n('strong','','Injury '+held5InjuryStage(current)+(current.status.injurySuppressed?' · suppressed':'')));
+   if(current.id==='held-14')rhythmRow.append(n('strong','','Flames '+state.units.filter(v=>v.hp&&v.status.burn?.sourceId===current.id).length+' · Spent '+state.units.filter(v=>v.hp&&v.status.flameSpent?.sourceId===current.id).length));
    if(current.id==='held-15')rhythmRow.append(n('strong','','Charges '+(current.status.predictionCharges??0)+'/3'+(current.status.predictionRead?' · '+current.status.predictionRead.kind.toUpperCase()+' on '+unit(current.status.predictionRead.targetId)?.name:'')));
    if(current.id==='held-6')rhythmRow.append(n('strong','',state.candidateUltimateSpent?.includes(current.id)?'Zero Hour spent':'Zero Hour available once'));
    if(current.externalEnergyGranted)rhythmRow.append(n('strong','','External EN '+current.externalEnergyGranted+'/2'));
@@ -157,14 +158,15 @@ function renderCandidatePreview(){
   const retreatButton=n('button','review-control','Retreat');retreatButton.onclick=()=>{if(window.confirm('Retreat and end this battle as a defeat?')){invalidateRun();const r=retreat(state,{confirm:true});if(r.ok){selected=null;stagedTarget=null;primaryTarget=null;busy=false;render();}}};controls.append(retreatButton);
  }
  if(!stagedTurn()||!selected||!stagedTarget)return;
- const p=candidatePlan(state,selected,stagedTarget);
+ const actualPrimary=primaryTarget??stagedTarget,actualSecondary=primaryTarget?stagedTarget:undefined;
+ const p=candidatePlan(state,selected,actualPrimary,actualSecondary);
  panel.hidden=false;
- $('#candidate-preview-title').textContent=(actualAction(selected)?.name??'Ability')+' · '+(unit(stagedTarget)?.name??'Target')+(p.legal?' · '+p.cost+' EN':'');
+ $('#candidate-preview-title').textContent=(actualAction(selected)?.name??'Ability')+' · '+(unit(actualPrimary)?.name??'Target')+(actualSecondary?' + '+unit(actualSecondary)?.name:'')+(p.legal?' · '+p.cost+' EN':'');
  if(p.legal)for(const line of p.lines)lines.append(n('p','',line));else lines.append(n('p','',p.reason??'Unavailable'));
  const confirm=$('#candidate-confirm');confirm.hidden=false;confirm.disabled=!p.legal;
- confirm.onclick=()=>{const id=stagedTarget,a=selected;stagedTarget=null;if(id&&a&&candidatePlan(state,a,id).legal)void commit(a,id);else render()};
+ confirm.onclick=()=>{const id=actualPrimary,a=selected,secondary=actualSecondary;stagedTarget=null;if(id&&a&&candidatePlan(state,a,id,secondary).legal)void commit(a,id,secondary);else render()};
 }
-$('#candidate-cancel').onclick=()=>{stagedTarget=null;$('#candidate-preview').hidden=true;$('#candidate-preview-lines').replaceChildren()};
+$('#candidate-cancel').onclick=()=>{stagedTarget=null;primaryTarget=null;render();$('#candidate-preview').hidden=true;$('#candidate-preview-lines').replaceChildren()};
 function anchor(id,at='chest'){const el=unitNode(id),s=stage.getBoundingClientRect(),r=el?.querySelector('.sprite,.drone-symbol')?.getBoundingClientRect()||el?.getBoundingClientRect();if(!r)return {x:s.width/2,y:s.height*.55};return{x:r.left-s.left+r.width*(at==='palm'?.75:.5),y:r.top-s.top+r.height*(at==='feet'?.95:at==='head'?.1:.45)}}
 function sprite(key,p,size=82,cls=''){const el=img(fxPath(key),'fx-sprite '+cls);el.dataset.fx=key;el.style.cssText='left:'+p.x+'px;top:'+p.y+'px;width:'+size+'px;height:'+size+'px';fx.append(el);return el}
 async function burst(key,id,size=80,ms=190){const el=sprite(key,anchor(id),size);if(!reduce.matches)el.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.4)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.35},{opacity:0,transform:'translate(-50%,-50%) scale(1.2)'}],{duration:ms/speed,fill:'forwards'});await wait(ms);el.remove()}
@@ -259,6 +261,10 @@ async function play(events,before,run){
   else if(e.type==='evaded'){cue(id,'EVADED');await burst('speed-lines',id,80,200)}
   else if(['shield','shield-absorb','shield-damage','guard-absorb','plate-break','shield-regen','shield-only-impact','control-block'].includes(e.type)){cue(id,e.type.replaceAll('-',' ').toUpperCase());await burst('shield-pulse',id,88,160)}
   else if(['tension-charge','tension-release','stabilize','counter','checkmate-return'].includes(e.type)){cue(id,e.type.replaceAll('-',' ').toUpperCase());await burst(e.type==='counter'?'impact-burst':'open-field',id,70,170)}
+  else if(e.type==='flame-ignite'||e.type==='flame-extend'){cue(id,'FLAME · '+e.remaining);await burst('impact-burst',id,74,160)}
+  else if(e.type==='flame-consume'){cue(id,'FLAME SPENT');await burst('motion-swirl',id,74,160)}
+  else if(e.type==='firebreak-shield'){cue(id,'SHIELD +'+e.amount);await burst('shield-pulse',id,80,160)}
+  else if(e.type==='firebreak-lock'){cue(id,'FIREBREAK');await burst('constriction-bands',id,74,160)}
   else if(e.type==='prediction-set'){cue(id,'READ · '+e.prediction.toUpperCase());await burst('chevron-drag',id,74,170)}
   else if(e.type==='prediction-resolved'){cue(id,e.correct?'READ CORRECT':'READ WRONG');await burst(e.correct?'chevron-light':'chevron-drag',id,74,180)}
   else if(e.type==='prediction-charge'&&e.amount){cue(id,'+'+e.amount+' CHARGE');await burst('grit-redline',id,70,160)}
@@ -304,7 +310,7 @@ async function commit(action,id,secondaryId){
  if(r.ok)await play(r.events,before,run);
  if(run===epoch){busy=false;render();if(r.ok)await cycle(run);else cap('Action unavailable. Choose another.')}
 }
-function choose(id){if(busy)return;if(!selected){const u=unit(id);if(u){const marks=statusMarks(u).map(x=>x[1]);cap(u.name+' · '+u.hp+'/'+u.maxHp+' HP'+(u.maxShield!=null?' · '+(u.shield??0)+' SH':'')+(u.status.bastionShield?' · '+u.status.bastionShield.hp+' temp SH':'')+(u.energy!=null?' · '+u.energy+' EN':'')+(marks.length?' · '+marks.join(', '):''));}return;}if(!allowed().includes(id)){cap('Choose a highlighted target.');return}if(stagedTurn()){stagedTarget=id;render();return}if(primaryTarget){void commit(selected,primaryTarget,id);return}if(legalSecondaryTargets(state,selected,id).length){primaryTarget=id;render();return}void commit(selected,id)}
+function choose(id){if(busy)return;if(!selected){const u=unit(id);if(u){const marks=statusMarks(u).map(x=>x[1]);cap(u.name+' · '+u.hp+'/'+u.maxHp+' HP'+(u.maxShield!=null?' · '+(u.shield??0)+' SH':'')+(u.status.bastionShield?' · '+u.status.bastionShield.hp+' temp SH':'')+(u.energy!=null?' · '+u.energy+' EN':'')+(marks.length?' · '+marks.join(', '):''));}return;}if(!allowed().includes(id)){cap('Choose a highlighted target.');return}if(stagedTurn()){if(!primaryTarget&&legalSecondaryTargets(state,selected,id).length){primaryTarget=id;stagedTarget=null;}else stagedTarget=id;render();return}if(primaryTarget){void commit(selected,primaryTarget,id);return}if(legalSecondaryTargets(state,selected,id).length){primaryTarget=id;render();return}void commit(selected,id)}
 function restart(){if(activeRun)window.dispatchEvent(new Event('outliers:restart'))}
 window.addEventListener('outliers:launch',event=>{
  const {spec,runId}=event.detail??{};let next,validated;
