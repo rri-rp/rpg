@@ -1,0 +1,4 @@
+OUTLIERS development review R8
+source 32f8df01e5b5c5b5d05c5efb4e62e8089b8b7cd9
+issue #67; 236/236 tests; six combat replays unchanged
+campaign: 30 visible tiles, only L01; independent Training Room lab available
