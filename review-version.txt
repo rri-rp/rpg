@@ -1,0 +1,3 @@
+OUTLIERS Chapter One development review
+Source revision: 157ab4051163b38bb4f68051749081faead24f4b
+Public-safe build: temporary visuals, seven working kits, neutral labels for unreleased personnel and story.
