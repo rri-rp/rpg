@@ -1,4 +1,4 @@
-OUTLIERS   /   Fixture 070
+OUTLIERS   /   Fixture 074
 Private review only. Unzip first.
 
 Linux x86_64: launch linux/check.x86_64 with check.pck beside it.
@@ -7,7 +7,9 @@ folder and run python3 -m http.server 8070 --bind 127.0.0.1 --directory web
 (On Windows use py -3 in place of python3.) Open http://127.0.0.1:8070/
 in a browser with WebGL 2. Stop the local server with Ctrl+C.
 
-Select Run check, Restart, Exit fixture, then Restart. The counter should
-read 03. Exit closes the test session. Close the tab or window to quit.
-This checks placeholder assets and run events. No save, combat or rewards.
+Inspect operator → Enter chamber. Guard heavy strikes and use Pulse to
+finish the encounter. Deploy to tactics with your session marker. Move
+on teal squares, target orange enemies in range and reach extraction.
+Return to hub. Replay or restart any time. Closing the app clears the
+marker. No campaign, reward, account or save changes.
 Godot engine and third-party licenses are included in LICENSES.txt.
