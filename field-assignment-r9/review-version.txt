@@ -1,0 +1,4 @@
+OUTLIERS development review R9
+source 6660cd70dfb3f763284e3cc12742d3b1ee60bb34
+issue #26; 250/250 tests; six prior combat replays unchanged
+campaign: 30 visible tiles, only L01; independent Training Room lab available
