@@ -5,7 +5,7 @@ const name=(state,id)=>lookup(state,id)?.name??id;
 const actionName=(state,targetId,id)=>lookup(state,targetId)?.actions?.find(a=>a.id===id)?.name??id;
 export function candidateDisabledReason(state,action){
  if(legalTargets(state,action.id).length)return '';
- const actor=lookup(state,state.activeId);if(actor.energy<actionCost(state,action.id))return 'Not enough energy.';
+ const actor=lookup(state,state.activeId);if(actor.id==='held-1'&&actor.status.heat===3&&action.cost>0)return 'Overheated (3/3). Use Basic to cool, or pass only when forced.';if(actor.energy<actionCost(state,action.id))return 'Not enough energy.';
  const targets=state.units.filter(u=>u.hp&&(action.target==='self'?u===actor:action.target==='other'?u.team===actor.team&&u!==actor:action.target==='ally'?u.team===actor.team:u.team!==actor.team));
  return targets.length?previewCandidateAction(state,action.id,targets[0].id).disabledReason??'No eligible target.':'No eligible target.';
 }
@@ -20,6 +20,9 @@ export function candidatePlan(state,actionId,targetId,secondaryId){
   if(e.ward)parts.push('Insulate, through activation '+e.expiresAt);
   if(e.boon)parts.push('Strip '+e.boon.tag);
   if(e.deadAir)parts.push((e.deadAir.kind==='seal'?'Seal ':'Cancel ')+actionName(state,e.targetId,e.deadAir.actionId));
+  if(e.heatBefore!=null)parts.push('Heat '+e.heatBefore+'→'+e.heatAfter+'/3'+(e.heatAfter===3?' · forced cooling next activation':''));
+  if(e.gridCharges)parts.push('Grid: negate one hostile direct projectile packet (protects '+e.gridAllies.map(id=>name(state,id)).join(', ')+'), until own activation '+e.expiresAt);
+  if(e.volleyWaves)parts.push('Three area waves '+e.volleyWaves.join('+')+'; stop on KO, never redistribute');
   if(e.charges!=null)parts.push('Stored charges '+e.charges+'/3');
   if(e.gainCharge)parts.push('+'+e.gainCharge+' charge on contact (max 3)');
   if(e.predict)parts.push('Predict '+e.predict+'; +'+e.rewardCharges+' charges if correct'+(e.stripProtection?'; strip ordinary protection':'')+(e.replaceRead?'; replace previous read':''));
@@ -55,7 +58,7 @@ export function candidatePlan(state,actionId,targetId,secondaryId){
  if(p.resolution){
   for(const event of p.resolution.events){
    if(event.type==='impact')lines.push(name(state,event.targetId)+': '+event.amount+' HP hit'+(event.followUp?' (follow-up)':'')+(event.originalTargetId&&event.originalTargetId!==event.targetId?' redirected from '+name(state,event.originalTargetId):''));
-   if(['shield-absorb','shield-only-impact','guard-absorb','shield-damage','intercept','open-guard-intercept','evaded','follow-up-cancel','insulate-block'].includes(event.type))lines.push(name(state,event.targetId)+': '+event.type.replaceAll('-',' ')+(event.amount!=null?' '+event.amount:''));
+   if(['shield-absorb','shield-only-impact','guard-absorb','shield-damage','intercept','open-guard-intercept','evaded','follow-up-cancel','insulate-block','siege-grid-block'].includes(event.type))lines.push(name(state,event.targetId)+': '+event.type.replaceAll('-',' ')+(event.amount!=null?' '+event.amount:''));
   }
  }
  return {legal:true,cost:p.cost,lines};

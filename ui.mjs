@@ -157,6 +157,7 @@ function render(){
   if(stagedTurn()){
    rhythmRow.append(n('span','rhythm-label','MECHANICS STAGED · STANDARD'));
    if(current.id==='held-5')rhythmRow.append(n('strong','','Injury '+held5InjuryStage(current)+(current.status.injurySuppressed?' · suppressed':'')));
+   if(current.id==='held-1')rhythmRow.append(n('strong','','Heat '+(current.status.heat??0)+'/3'+(current.status.heat===3?' · BASIC TO COOL':'')+(current.status.siegeGrid?' · GRID ARMED':'')));
    if(current.id==='held-14')rhythmRow.append(n('strong','','Flames '+state.units.filter(v=>v.hp&&v.status.burn?.sourceId===current.id).length+' · Spent '+state.units.filter(v=>v.hp&&v.status.flameSpent?.sourceId===current.id).length));
    if(current.id==='held-15')rhythmRow.append(n('strong','','Charges '+(current.status.predictionCharges??0)+'/3'+(current.status.predictionRead?' · '+current.status.predictionRead.kind.toUpperCase()+' on '+unit(current.status.predictionRead.targetId)?.name:'')));
    if(current.id==='held-6')rhythmRow.append(n('strong','',state.candidateUltimateSpent?.includes(current.id)?'Zero Hour spent':'Zero Hour available once'));
@@ -306,6 +307,9 @@ async function play(events,before,run){
   else if(['shield','shield-absorb','shield-damage','guard-absorb','plate-break','shield-regen','shield-only-impact','control-block'].includes(e.type)){cue(id,e.type.replaceAll('-',' ').toUpperCase());await burst('shield-pulse',id,88,160)}
   else if(['tension-charge','tension-release','stabilize','counter','checkmate-return'].includes(e.type)){cue(id,e.type.replaceAll('-',' ').toUpperCase());await burst(e.type==='counter'?'impact-burst':'open-field',id,70,170)}
   else if(e.type==='flame-ignite'||e.type==='flame-extend'){cue(id,'FLAME · '+e.remaining);await burst('impact-burst',id,74,160)}
+  else if(e.type==='heat-change'){cue(id,'HEAT '+e.heat+'/3');await wait(120)}
+  else if(e.type==='siege-grid'||e.type==='siege-grid-block'){cue(id,e.type==='siege-grid'?'GRID ARMED':'GRID BLOCK');await burst('shield-pulse',id,75,160)}
+  else if(e.type==='volley-wave'){cue(id,'WAVE '+e.wave+'/3');await wait(150)}
   else if(e.type==='flame-consume'){cue(id,'FLAME SPENT');await burst('motion-swirl',id,74,160)}
   else if(e.type==='firebreak-shield'){cue(id,'SHIELD +'+e.amount);await burst('shield-pulse',id,80,160)}
   else if(e.type==='firebreak-lock'){cue(id,'FIREBREAK');await burst('constriction-bands',id,74,160)}

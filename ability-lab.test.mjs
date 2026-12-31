@@ -67,3 +67,17 @@ test('resource bounds and policy isolation',()=>{
   assert.equal(practiceCost(campaign,hero,10),10);
   assert.equal(practicePass(campaign,enemy),false);
 });
+test('held-1 lab exposes precise Vent and forced-cooling reasons under unlimited EN, restart clears test heat',async()=>{
+  const lab=createLab(trainingEncounter(['held-1']),{energy:'unlimited',enemy:'dummy',units:{}});
+  await lab.step();
+  assert.match(lab.inspect('held-1-s4').reason,/requires 1–2 heat/);
+  for(let i=0;i<2;i++){
+    assert((await lab.step({action:'held-1-s3',target:'held-1'})).ok);await lab.step();
+  }
+  assert((await lab.step({action:'held-1-s1',target:'striker1'})).ok);await lab.step();
+  assert.match(lab.inspect('held-1-u').reason,/Overheated/);
+  assert.match(lab.inspect('held-1-s4').reason,/Overheated/);
+  assert((await lab.step({action:'held-1-b',target:'striker1'})).ok);
+  assert(!lab.state.units.find(u=>u.id==='held-1').status.heat);
+  lab.restart();await lab.step();assert.match(lab.inspect('held-1-s4').reason,/requires 1–2 heat/);
+});

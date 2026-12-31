@@ -51,13 +51,13 @@ test('late decode and missing images always fall back safely',async()=>{
 test('public allowlist and local overlay stay independent of eligibility',async()=>{
   const file='./assets/private/test.webp';
   assert.ok(!publicImages.includes(file));
-  const layer={'held-1':{version:2,standing:file}};
+  const layer={'held-2':{version:2,standing:file}};
   assert.throws(()=>createVisualPack({updates:layer,privateFiles:[file]}));
   const pack=createVisualPack({privateOverlay:layer,privateFiles:[file],load});
-  await pack.warm(['held-1']);
-  assert.equal(pack.resolve('held-1').src,file);
-  assert.equal(isReviewPlayable('held-1'),false);
-  assert.notEqual(createVisualPack().record('held-1').standing,file);
+  await pack.warm(['held-2']);
+  assert.equal(pack.resolve('held-2').src,file);
+  assert.equal(isReviewPlayable('held-2'),false);
+  assert.notEqual(createVisualPack().record('held-2').standing,file);
 });
 test('reject unknown fields, stale versions, external paths and invalid transforms',()=>{
   for (const patch of [{scale:0},{effect:[1,NaN]},{facing:'up'},{version:1},
