@@ -217,7 +217,8 @@ func _extraction()->void:
  else:
   draw_line(c+Vector2(-18,5),c+Vector2(0,-11),TEAL,4,true)
   draw_line(c+Vector2(0,-11),c+Vector2(18,5),TEAL,4,true)
- draw_string(ThemeDB.fallback_font,c+Vector2(-34,29),"EXTRACT",HORIZONTAL_ALIGNMENT_LEFT,-1,14,TEAL)
+ draw_rect(Rect2(c+Vector2(-36,12),Vector2(72,20)),Color(0.025,.065,.08,.90))
+ draw_string(ThemeDB.fallback_font,c+Vector2(-33,27),"EXTRACT",HORIZONTAL_ALIGNMENT_LEFT,-1,13,TEAL)
 
 func _actor(a:Dictionary)->void:
  var p:Vector2=a.feet
@@ -238,13 +239,20 @@ func _actor(a:Dictionary)->void:
   draw_set_transform(Vector2.ZERO)
   if not candidate:
    draw_string(ThemeDB.fallback_font,p+Vector2(-56,-h-12),"ART FALLBACK",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#ffbb8b"))
+func _actor_hud(a:Dictionary)->void:
+ if int(a.hp)<=0:return
+ var p:Vector2=a.feet
+ var h:float=a.height
  var col=TEAL if a.side=="ally" else ORANGE
- var gw=minf(100,h*.58)
- if int(a.hp)>0:
-  draw_rect(Rect2(p+Vector2(-gw*.5,11),Vector2(gw,5)),Color(0.025,.045,.06,.95))
-  draw_rect(Rect2(p+Vector2(-gw*.5,11),Vector2(gw*float(a.hp)/float(a.max_hp),5)),col)
-  var str_hp="%s  %d/%d"%["OPER" if a.side=="ally" else "COMMON",a.hp,a.max_hp]
-  draw_string(ThemeDB.fallback_font,p+Vector2(-gw*.5,28),str_hp,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#f5f3ee"))
+ var gw=100.0 if tactical else minf(100,h*.58)
+ # Draw labels after physical obstacles; in tactics, small high-contrast nameplates
+ # sit above the standing silhouette and cannot be eclipsed by a barricade.
+ var base=p+Vector2(-gw*.5,-h-23 if tactical else 11)
+ draw_rect(Rect2(base-Vector2(4,4),Vector2(gw+8,24)),Color(.025,.045,.06,.86))
+ draw_rect(Rect2(base,Vector2(gw,5)),Color(.21,.26,.30))
+ draw_rect(Rect2(base,Vector2(gw*float(a.hp)/float(a.max_hp),5)),col)
+ var str_hp="%s  %d/%d"%["OPER" if a.side=="ally" else "COMMON",a.hp,a.max_hp]
+ draw_string(ThemeDB.fallback_font,base+Vector2(2,18),str_hp,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#f5f3ee"))
 
 func _effect()->void:
  if fx.is_empty():return
@@ -301,3 +309,4 @@ func _draw()->void:
  else:
   for a in actors:_actor(a)
  _effect()
+ for a in actors:_actor_hud(a)
