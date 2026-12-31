@@ -1,3 +1,4 @@
+import {held1Actions} from './held-1.mjs';
 import {held14Actions} from './held-14.mjs';
 import {held15Actions} from './held-15.mjs';
 // Public engineering fixture: actual private roster overlay is not tracked here.
@@ -415,6 +416,7 @@ const baselinePersonnel=[
 // Tier is a roster-wide review setting; role and approval remain separate.
 // The opt-in lab-tested mechanics are now selectable only in the review game.
 const staged=Object.freeze({
+ 'held-1':{name:'Trial 01',role:'Damage',actions:held1Actions,issue:26},
  'held-5':{name:'Trial 05',role:'Damage',actions:held5Actions,issue:22},
  'held-6':{name:'Trial 06',role:'Support',actions:held6Actions,issue:25},
  'held-10':{name:'Trial 10',role:'Support',actions:held10Actions,issue:21},
