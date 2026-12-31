@@ -16,7 +16,7 @@ func run() -> void:
 		var file := FileAccess.open(args[0].path_join("LICENSES.txt"), FileAccess.WRITE)
 		file.store_string(Engine.get_license_text()+"\n"+JSON.stringify(Engine.get_copyright_info(),"  ")+"\n"+JSON.stringify(Engine.get_license_info(),"  "))
 		file.close()
-	var scene: String = ProjectSettings.get_setting("application/run/main_scene")
+	var scene: String = "res://main.tscn"
 	if "--missing-scene" in args:
 		scene = "res://absent.tscn"
 	if not ResourceLoader.exists(scene, "PackedScene"):
