@@ -210,8 +210,9 @@ func _refresh()->void:
    if ready and rules.can_attack(u,a):color=Color("#b85735")
    label=("%s\n%d HP"%[a.label,a.hp])
    var asset=Shared.resolve(str(a.asset_key),"idle")
-   if not str(asset.path).is_empty() and ResourceLoader.exists(str(asset.path)):
-    b.icon=load(str(asset.path)) as Texture2D
+   var asset_path=str(asset.get("path",""))
+   if not asset_path.is_empty() and ResourceLoader.exists(asset_path,"Texture2D"):
+    b.icon=load(asset_path) as Texture2D
   b.text=label
   b.disabled=not ready
   for state in ["normal","hover","pressed","disabled","focus"]:

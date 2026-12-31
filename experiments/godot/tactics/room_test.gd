@@ -22,6 +22,12 @@ func _test()->void:
  await process_frame
  check(room.tiles.size()==35,"35 tile controls")
  check(not room.defend.disabled,"initial controls")
+ # Missing candidate pose/asset must retain readable text and not stop the room.
+ room.rules.units[0].asset_key="nonexistent-fixture-asset"
+ room._refresh()
+ check(room.tiles[Vector2i(1,2)].icon==null and room.tiles[Vector2i(1,2)].text.contains("Operator 01"),"missing artwork falls back to identity text")
+ room.rules.units[0].asset_key="operator-01"
+ room._refresh()
  room.tiles[Vector2i(3,2)].pressed.emit()
  check(room.rules.trace.size()==1,"illegal tile does not mutate")
  room.tiles[Vector2i(1,0)].pressed.emit()
