@@ -15,7 +15,10 @@ var mode:=""
 var fx:Dictionary={}
 var missing:Array[String]=[]
 var bg:Texture2D
-var mute:=false
+var mute:=false:
+ set(value):
+  mute=value
+  if value and is_instance_valid(player):player.stop();player.stream=null
 var player:AudioStreamPlayer
 var t:=0.0
 
@@ -129,8 +132,15 @@ func set_hp(id:String,hp:int)->void:
  if not a.is_empty():a.hp=hp
  queue_redraw()
 
+func _exit_tree()->void:
+ if is_instance_valid(player):
+  player.stop()
+  player.stream=null
+
 func play(key:String)->void:
  if mute:return
+ if player.playing:player.stop()
+ player.stream=null
  var path=ROOT+key+".wav"
  if ResourceLoader.exists(path,"AudioStream"):
   player.stream=load(path)

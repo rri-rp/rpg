@@ -67,4 +67,6 @@ func run()->void:
  check(Shared.unit("operator-01").hp==12,"immutable source")
  print("SLICE 81 ",checks-failures,"/",checks,"; assets independently evaluated via manifest and rendered browser")
  hub.queue_free();await process_frame
+ # Let the audio server drain stop/free commands even in accelerated headless tests.
+ await create_timer(.3).timeout
  quit(1 if failures else 0)
