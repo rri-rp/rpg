@@ -1,0 +1,4 @@
+OUTLIERS development review R10
+source dbd52673c0717a12f1e89bd48e4f876e27e21fc4
+issue #27; 265/265 tests; six additional acceptance checks; seven inherited combat replays unchanged
+campaign: 30 visible tiles, only L01; independent Training Room lab available
