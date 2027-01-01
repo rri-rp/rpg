@@ -51,13 +51,13 @@ func hub()->void:
  var panel=ColorRect.new();panel.color=Color(.035,.065,.09,.82);panel.position=Vector2(28,147);panel.size=Vector2(575,397)
  panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;layer.add_child(panel)
  Style.label(layer,"FIELD\nQUALIFICATION",Vector2(52,171),520,48)
- Style.label(layer,"Two formats. One operator.",Vector2(54,311),500,25,Style.TEAL)
+ Style.label(layer,"Solo practice or paired extraction.",Vector2(54,311),500,25,Style.TEAL)
  Style.label(layer,"Complete chamber practice, then\ndeploy through the tactical course.",Vector2(54,365),500,21,Style.PALE)
  Style.label(layer,"Session marker never changes combat stats.",Vector2(54,462),510,17,Style.PALE)
  Style.make_button(layer,"CHAMBER",Vector2(28,650),Vector2(260,55),launch.bind("chamber"),true)
  Style.make_button(layer,"TACTICAL DEPLOYMENT",Vector2(301,650),Vector2(315,55),launch.bind("tactics"))
  Style.make_button(layer,"INSPECT",Vector2(629,650),Vector2(180,55),inspect)
- Style.label(layer,"PRIVATE FEASIBILITY",Vector2(945,670),308,17,Style.PALE,HORIZONTAL_ALIGNMENT_RIGHT)
+ Style.make_button(layer,"2v2  /  GRID TRIAL",Vector2(822,650),Vector2(430,55),launch.bind("duo"),true)
 
 func inspect()->void:
  screen("inspect");background()
@@ -71,11 +71,13 @@ func inspect()->void:
  Style.make_button(layer,"CHAMBER",Vector2(300,650),Vector2(260,55),launch.bind("chamber"),true)
 
 func launch(mode:String)->void:
- if not active.is_empty() or mode not in ["chamber","tactics"]:return
+ if not active.is_empty() or mode not in ["chamber","tactics","duo"]:return
  sequence+=1
- active=Shared.make_spec(mode,sequence)
+ active=Shared.make_spec("tactics" if mode=="duo" else mode,sequence)
+ if mode=="duo":active.mode="duo"
  screen(mode)
  room=(Chamber if mode=="chamber" else Tactical).instantiate()
+ if mode=="duo":room.rules=preload("res://slice/duo_rules.gd").new()
  room.speed=speed;room.muted=muted
  layer.add_child(room)
  room.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

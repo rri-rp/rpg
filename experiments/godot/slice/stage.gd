@@ -10,6 +10,8 @@ var tactical:=true
 var blocked:Array=[]
 var objective:=Vector2i(6,0)
 var highlights:Array[Vector2i]=[]
+var targets:Array[String]=[]
+var active:=""
 var attack_highlight:=""
 var mode:=""
 var fx:Dictionary={}
@@ -47,6 +49,7 @@ func fallback(key:String)->Texture2D:
 func pose_tex(a:Dictionary)->Texture2D:
  var tex=texture(a.key+"_"+a.pose)
  if tex==null:tex=texture(a.key+"_idle")
+ if tex==null and a.key in ["ally2","common2"]:tex=texture(("operator" if a.key=="ally2" else "common")+"_idle")
  if tex==null:tex=fallback(a.key)
  return tex
 
@@ -90,7 +93,8 @@ func sync_tactics(units:Array)->void:
  for u in units:
   var old=actor(str(u.instance))
   var key="operator" if u.id=="operator-01" else "common"
-  var a={"id":str(u.instance),"key":key,"side":str(u.side),"hp":int(u.hp),"max_hp":int(u.max_hp),
+  if u.id in ["ally2","common2"]:key=u.id
+  var a={"label":u.label,"id":str(u.instance),"key":key,"side":str(u.side),"hp":int(u.hp),"max_hp":int(u.max_hp),
   "feet":ground(Vector2(u.pos)),"height":lerpf(165.0,215.0,float(u.pos.y)/4.0),"pose":"idle","flip":false}
   if int(u.hp)==0:a.pose="ko"
   if not old.is_empty():a.flip=old.flip
@@ -118,7 +122,7 @@ func set_pose(id:String,pose:String)->void:
 
 func face(id:String,direction:float)->void:
  var a=actor(id)
- if not a.is_empty():a.flip=(direction>0 if a.key=="common" else direction<0)
+ if not a.is_empty():a.flip=(direction>0 if a.key in ["common","common2"] else direction<0)
 
 func set_feet(id:String,point:Vector2,height:float=-1)->void:
  var a=actor(id)
@@ -217,6 +221,7 @@ func _extraction()->void:
  else:
   draw_line(c+Vector2(-18,5),c+Vector2(0,-11),TEAL,4,true)
   draw_line(c+Vector2(0,-11),c+Vector2(18,5),TEAL,4,true)
+ if actors.size()==4:c+=Vector2(0,-84)
  draw_rect(Rect2(c+Vector2(-36,12),Vector2(72,20)),Color(0.025,.065,.08,.90))
  draw_string(ThemeDB.fallback_font,c+Vector2(-33,27),"EXTRACT",HORIZONTAL_ALIGNMENT_LEFT,-1,13,TEAL)
 
@@ -224,7 +229,9 @@ func _actor(a:Dictionary)->void:
  var p:Vector2=a.feet
  var h:float=a.height
  _ellipse(p+Vector2(0,2),Vector2(h*.24,h*.055),Color(0,0,0,.4))
- if attack_highlight==a.id:
+ if active==a.id and a.hp>0:
+  _ellipse(p+Vector2(0,2),Vector2(h*.28,h*.07),Color(.32,.96,.8,.65) if a.side=="ally" else ORANGE)
+ if attack_highlight==a.id or a.id in targets:
   _ellipse(p+Vector2(0,4),Vector2(h*.27,h*.07),Color(1,.40,.15,.6))
  var tex=pose_tex(a)
  if tex!=null:
@@ -252,6 +259,9 @@ func _actor_hud(a:Dictionary)->void:
  draw_rect(Rect2(base,Vector2(gw,5)),Color(.21,.26,.30))
  draw_rect(Rect2(base,Vector2(gw*float(a.hp)/float(a.max_hp),5)),col)
  var str_hp="%s  %d/%d"%["OPER" if a.side=="ally" else "COMMON",a.hp,a.max_hp]
+ if actors.size()==4:
+  str_hp="%s  %d/%d"%[a.label.to_upper(),a.hp,a.max_hp]
+  if a.id==active or a.id in targets:draw_rect(Rect2(base-Vector2(5,5),Vector2(gw+10,26)),col,false,2)
  draw_string(ThemeDB.fallback_font,base+Vector2(2,18),str_hp,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#f5f3ee"))
 
 func _effect()->void:
@@ -293,6 +303,12 @@ func _effect()->void:
 func _draw()->void:
  _bg()
  if tactical:
+  if actors.size()==4:
+   for y in range(5):
+    for x in range(7):
+     var rim=cell_polygon(Vector2i(x,y))
+     rim.append(rim[0])
+     draw_polyline(rim,Color(.04,.13,.16,.33),1.6,true)
   _extraction()
   for cell in highlights:
    var poly=cell_polygon(cell)

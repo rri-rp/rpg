@@ -5,6 +5,15 @@ const Stage=preload("res://slice/stage.gd")
 const Anim=preload("res://slice/animation.gd")
 const Style=preload("res://slice/style.gd")
 var rules=Rules.new()
+var paired:=false
+var leads:Dictionary={}
+
+func choose_lead(id:String)->void:
+ if not paired or busy or not running or not rules.lead(id):return
+ choice=""
+ feedback.text="Lead changed. Each living operator acts once per round."
+ _refresh()
+
 var stage:Control
 var animator:RefCounted
 var busy:=false
@@ -54,11 +63,18 @@ func start(spec:Dictionary)->void:
  stage.mute=muted
  mute_button.text="SOUND OFF" if muted else "SOUND ON"
  running=true;sent=false;busy=false;choice=""
+ paired=spec.mode=="duo"
+ if paired:
+  objective_label.text="EXTRACT  /  Either ally reaches the green tile"
+  leads.p1=Style.make_button(self,"PULSE",Vector2(28,83),Vector2(174,45),choose_lead.bind("p1"))
+  leads.p2=Style.make_button(self,"FIST",Vector2(211,83),Vector2(174,45),choose_lead.bind("p2"))
+  diagnostics.position=Vector2(405,92)
  rules.start(spec)
  stage.blocked=Rules.BLOCKED
  stage.objective=Rules.EXIT
  stage.sync_tactics(rules.units)
  feedback.text="Choose Move to route around the barricades, or Pulse when you have line of sight."
+ if paired:feedback.text="Pick your lead above. One action each, alternating with enemies. Clear a path to extraction."
  _refresh()
 
 func _mute()->void:
@@ -79,12 +95,22 @@ func select(which:String)->void:
 
 func _on_ground(point:Vector2)->void:
  if not running or busy or rules.active_enemy():return
+ if paired and choice=="":
+  var picked=stage.actor_at(point)
+  for v in rules.units:
+   if v.instance!=picked:continue
+   if v.side=="ally":choose_lead(picked)
+   feedback.text="%s   /   Move %d   •   %s %d   •   Range %d"%[v.label,v.move,v.ability.id.capitalize(),v.ability.damage,v.ability.range]
+  return
  if choice=="move":
   request("move",stage.tile_at(point))
  elif choice=="attack":
   var id=stage.actor_at(point)
   var u=rules.units.filter(func(a):return a.instance==id)
   var target:Vector2i=u[0].pos if not u.is_empty() else stage.tile_at(point)
+  if paired:
+   var tile:Vector2i=stage.tile_at(point)
+   if rules.legal_action("attack",tile):target=tile
   request("attack",target)
  else:
   var id=stage.actor_at(point)
@@ -179,15 +205,30 @@ func _refresh()->void:
  move_button.disabled=not available
  attack_button.disabled=not available
  defend_button.disabled=not available
+ stage.targets.clear()
  stage.highlights.clear()
  stage.attack_highlight=""
  if available and choice=="move":
   for p in rules.reachable(who):stage.highlights.append(p)
  if available and choice=="attack":
   for enemy in rules.units:
-   if rules.can_attack(who,enemy):stage.attack_highlight=str(enemy.instance)
+   if rules.can_attack(who,enemy):
+    stage.attack_highlight=str(enemy.instance)
+    if paired:stage.targets.append(enemy.instance)
  state_label.text="ROUND %02d  /  %s"%[rules.round_index,"OPERATOR TURN" if available else ("COMMON TURN" if rules.active_enemy() else "RESOLVING")]
  detail.text="Move 2  |  Pulse range 3  |  Guard"
+ if paired and not who.is_empty():
+  stage.active=who.instance
+  for v in rules.units:
+   if v.side!="ally":continue
+   var btn:Button=leads[v.instance]
+   btn.disabled=not available or not rules.can_lead() or who.instance==v.instance
+   btn.text=v.label.to_upper()+("  KO" if v.hp<=0 else ("  NOW" if who.instance==v.instance else "  "+str(v.hp)+" HP"))
+  state_label.text="ROUND %02d  /  %s  /  %s"%[rules.round_index,who.label.to_upper(),"YOUR TURN" if available else "RESOLVING"]
+  detail.text="Move %d   |   %s %d   |   Range %d   |   Guard -2"%[who.move,who.ability.id.capitalize(),who.ability.damage,who.ability.range]
+  if available:
+   attack_button.text=who.ability.id.to_upper()+"  /  "+str(who.ability.damage)
+   if choice=="attack" and stage.targets.is_empty():feedback.text="No clear shot. Check range and barricades, then move or guard."
  diagnostics.text="Trace events: %d  |  Fixture seed: %d  |  Missing candidate assets: %s"%[rules.trace.size(),int(rules.spec.get("seed",73)),", ".join(stage.missing)]
  stage.queue_redraw()
 
