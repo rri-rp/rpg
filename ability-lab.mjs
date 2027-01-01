@@ -34,7 +34,7 @@ export function createLab(raw,options=raw.rules?.practice??{energy:'normal',enem
     const support=u.actions.find(a=>a.id===action)?.target==='other';
     const alone=!state.units.some(v=>v.team===u.team&&v.id!==u.id&&v.hp>0);
     const siegeReason=u.id==='held-1'&&u.status.heat===3&&cost>0?'Overheated (3/3). Use Basic to cool, or pass only when forced.':u.id==='held-1'&&action==='held-1-s4'&&!u.status.heat?'Vent requires 1–2 heat.':null;
-    return {cost,targets,reason:targets.length?null:siegeReason??(support&&alone?'Add a helper ally.':
+    return {cost,targets,reason:targets.length?null:siegeReason??((support||action==='held-2-u')&&alone?'Add a helper ally.':
       u.energy<practiceCost(state,u,cost)?'Insufficient EN.':'No legal target or action restricted.')};
   }
   async function step(input={},animate=()=>{}) {

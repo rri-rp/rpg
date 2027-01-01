@@ -15,6 +15,7 @@ export function candidatePlan(state,actionId,targetId,secondaryId){
  const lines=[];
  for(const e of p.effects){
   const parts=[];
+  if(e.trial02)parts.push(e.trial02+(e.foes.length?' '+e.foes.map(id=>name(state,id)).join(', '):''));
   if(e.energy){const x=e.energy;parts.push('+'+x.grant+' EN ('+x.energyNow+'→'+x.energyAfterGrant+'); next '+x.nextStart);if(x.newlyAffordable?.length)parts.push('Enough EN for '+x.newlyAffordable.map(id=>actionName(state,e.targetId,id)).join(', ')+' (target requirements still apply)');}
   if(e.cleanse?.length)parts.push('Cleanse '+e.cleanse.map(x=>x.tag).join(', '));
   if(e.ward)parts.push('Insulate, through activation '+e.expiresAt);
@@ -58,7 +59,7 @@ export function candidatePlan(state,actionId,targetId,secondaryId){
  if(p.resolution){
   for(const event of p.resolution.events){
    if(event.type==='impact')lines.push(name(state,event.targetId)+': '+event.amount+' HP hit'+(event.followUp?' (follow-up)':'')+(event.originalTargetId&&event.originalTargetId!==event.targetId?' redirected from '+name(state,event.originalTargetId):''));
-   if(['shield-absorb','shield-only-impact','guard-absorb','shield-damage','intercept','open-guard-intercept','evaded','follow-up-cancel','insulate-block','siege-grid-block'].includes(event.type))lines.push(name(state,event.targetId)+': '+event.type.replaceAll('-',' ')+(event.amount!=null?' '+event.amount:''));
+   if(['release','brace-absorb','shield-absorb','shield-only-impact','guard-absorb','shield-damage','intercept','open-guard-intercept','evaded','follow-up-cancel','insulate-block','siege-grid-block'].includes(event.type))lines.push(name(state,event.targetId)+': '+event.type.replaceAll('-',' ')+(event.amount!=null?' '+event.amount:''));
   }
  }
  return {legal:true,cost:p.cost,lines};
