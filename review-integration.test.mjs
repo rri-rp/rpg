@@ -10,20 +10,20 @@ import {readFileSync} from 'node:fs';
 
 const staged=personnel.filter(p=>p.readiness==='staged');
 const actor=(s,id)=>s.units.find(u=>u.id===id);
-test('all 23 forms are Standard; exactly 7 working, 6 staged review-selectable, 10 held; no final art or names promoted',()=>{
+test('all 23 forms are Standard; exactly 7 working, 7 staged review-selectable, 9 held; no final art or names promoted',()=>{
  assert.equal(personnel.length,23);
  assert.ok(personnel.every(p=>p.tier==='Standard'));
  assert.equal(personnel.filter(p=>p.workingKitApproved&&p.playable).length,7);
- assert.equal(staged.length,6);
- assert.equal(personnel.filter(p=>p.reviewPlayable).length,13);
- assert.equal(personnel.filter(p=>!p.reviewPlayable).length,10);
- assert.deepEqual(staged.map(p=>p.name),['Trial 01','Trial 05','Trial 06','Trial 10','Trial 14','Trial 15']);
+ assert.equal(staged.length,7);
+ assert.equal(personnel.filter(p=>p.reviewPlayable).length,14);
+ assert.equal(personnel.filter(p=>!p.reviewPlayable).length,9);
+ assert.deepEqual(staged.map(p=>p.name),['Trial 01','Trial 02','Trial 05','Trial 06','Trial 10','Trial 14','Trial 15']);
  assert.ok(staged.every(p=>!p.workingKitApproved&&!p.playable&&p.abilities.length===6));
- assert.deepEqual(new Set(STAGED_REVIEW_IDS),new Set(['held-1','held-5','held-6','held-10','held-14','held-15']));
+ assert.deepEqual(new Set(STAGED_REVIEW_IDS),new Set(['held-1','held-2','held-5','held-6','held-10','held-14','held-15']));
  const text=readFileSync(new URL('./personnel.mjs',import.meta.url),'utf8');
  assert.doesNotMatch(text, /"name": "(?:DAQ|Crash|Zero|Fuse|Ember)"/i);
 });
-test('HR swaps each tested candidate, persists ordered lineup, rejects all 10 untested plus shared Protocol form and duplicates',()=>{
+test('HR swaps each tested candidate, persists ordered lineup, rejects all 9 untested plus shared Protocol form and duplicates',()=>{
  for(const id of STAGED_REVIEW_IDS){
   const slot=id==='held-1'?2:0;
   const squad=replaceSquadSlot(DEFAULT_SQUAD,slot,id); assert.equal(squad[slot],id);
@@ -76,7 +76,7 @@ test('new units render distinct labelled development silhouettes and status labe
  const labels=statusMarks({status:{frost:{expiresAt:3},iceJam:{expiresAt:2},zeroHourSkip:{},insulate:{expiresAt:2},ordinarySeal:{actionId:'a'},openGuard:{},injurySuppressed:{expiresAt:2}},actions:[{id:'a',name:'Example'}]}).map(x=>x[1]);
  for(const term of ['Frost','Ice Jam','Zero Hour','Insulate','Sealed: Example','Open Guard','Injury output'])assert.ok(labels.some(x=>x.includes(term)),term);
 });
-test('actual game factory: all 275 review squad combinations launch and execute deterministic combat with 30-round watchdog',()=>{
+test('actual game factory: all 352 review squad combinations launch and execute deterministic combat with 30-round watchdog',()=>{
  const pool=personnel.filter(p=>p.reviewPlayable).map(p=>p.id);let count=0,wins=0,losses=0,stalls=0,actions=0;const reachedWatchdog=[];
  for(let i=0;i<pool.length;i++)for(let j=i+1;j<pool.length;j++)for(let k=j+1;k<pool.length;k++){
   const ids=[pool[i],pool[j],pool[k]];if(!validSquad(ids))continue;const s=createReviewBattle(ids);count++;
@@ -93,5 +93,5 @@ test('actual game factory: all 275 review squad combinations launch and execute 
   }
   actions+=turns;if(s.outcome==='victory')wins++;else if(s.outcome==='defeat')losses++;else {stalls++;reachedWatchdog.push({ids,round:s.round,living:s.units.filter(u=>u.hp).map(u=>[u.id,u.hp])});}
  }
- assert.equal(count,275);assert.equal(wins+losses+stalls,275);console.log('Review squad matrix:',{count,wins,losses,stalls,actions});console.log('Watchdog squads:',JSON.stringify(reachedWatchdog)); 
+ assert.equal(count,352);assert.equal(wins+losses+stalls,352);console.log('Review squad matrix:',{count,wins,losses,stalls,actions});console.log('Watchdog squads:',JSON.stringify(reachedWatchdog)); 
 });

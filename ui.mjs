@@ -156,6 +156,8 @@ function render(){
  }else if(!rhythmRow.hidden){
   if(stagedTurn()){
    rhythmRow.append(n('span','rhythm-label','MECHANICS STAGED · STANDARD'));
+   if(current.id==='held-2'&&current.status.braceThrough)rhythmRow.append(n('strong','','Brace through turn '+current.status.braceThrough));
+   if(current.id==='held-2'&&current.status.lastLine)rhythmRow.append(n('strong','','Last Line · '+current.status.lastLine.map(id=>unit(id).name).join(', ')));
    if(current.id==='held-5')rhythmRow.append(n('strong','','Injury '+held5InjuryStage(current)+(current.status.injurySuppressed?' · suppressed':'')));
    if(current.id==='held-1')rhythmRow.append(n('strong','','Heat '+(current.status.heat??0)+'/3'+(current.status.heat===3?' · BASIC TO COOL':'')+(current.status.siegeGrid?' · GRID ARMED':'')));
    if(current.id==='held-14')rhythmRow.append(n('strong','','Flames '+state.units.filter(v=>v.hp&&v.status.burn?.sourceId===current.id).length+' · Spent '+state.units.filter(v=>v.hp&&v.status.flameSpent?.sourceId===current.id).length));

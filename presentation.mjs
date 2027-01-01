@@ -11,6 +11,7 @@ export const actionFallback={combination:'impact-burst',square:'grapple-lock',cl
  'pulse-cannon':'pulse-ripple','breach-cannon':'impact-burst','boost-step':'speed-lines','plate-guard':'shield-pulse','arc-cutter':'motion-swirl','full-circuit':'open-field',
  'spatial-bolt':'pulse-ripple','reserve':'deploy-ring','castle':'speed-lines','triage':'heal-sparkle','stabilize':'damping-ring','checkmate':'open-field',
  'elastic-chain':'impact-burst','harden':'damping-ring','smash':'grit-throw','tensile-bulwark':'shield-pulse','rebound':'motion-swirl','full-tension':'grit-redline',
+ 'held-2-b':'impact-burst','held-2-s1':'grit-taunt','held-2-s2':'shield-pulse','held-2-s3':'damping-ring','held-2-s4':'grapple-lock','held-2-u':'open-field',
  'held-1-b':'pulse-ripple','held-1-s1':'open-field','held-1-s2':'impact-burst','held-1-s3':'shield-pulse','held-1-s4':'motion-swirl','held-1-u':'grit-redline','held-14-b':'pulse-ripple','held-14-s1':'open-field','held-14-s2':'shield-pulse','held-14-s3':'impact-burst','held-14-s4':'heal-sparkle','held-14-u':'grit-redline','held-15-b':'impact-burst','held-15-s1':'chevron-light','held-15-s2':'chevron-drag','held-15-s3':'speed-lines','held-15-s4':'motion-swirl','held-15-u':'grit-redline','held-5-b':'impact-burst','held-5-s1':'speed-lines','held-5-s2':'grit-throw','held-5-s3':'damping-ring','held-5-s4':'motion-swirl','held-5-u':'grit-redline','held-6-b':'pulse-ripple','held-6-s1':'constriction-bands','held-6-s2':'grapple-lock','held-6-s3':'shield-pulse','held-6-s4':'flow-wave','held-6-u':'open-field','held-10-b':'chevron-light','held-10-s1':'heal-sparkle','held-10-s2':'shield-pulse','held-10-s3':'motion-swirl','held-10-s4':'constriction-bands','held-10-u':'open-field',
  'shield-ram':'impact-burst','lend':'shield-pulse','interpose':'constriction-bands','screen':'deploy-ring','reconstruct':'heal-sparkle','full-coverage':'open-field'};
 const GRIT_ICONS=['combination','uppercut','square','clinch','pursuit','overthrow','redline'];
@@ -85,6 +86,9 @@ export function statusMarks(u){
  if(s.iceJam)a.push(['grapple-lock','Ice Jam: next follow-up canceled']);
  if(s.zeroHourSkip)a.push(['chevron-drag','Zero Hour: next action skipped']);
  if(s.injurySuppressed)a.push(['grit-redline','Injury output suppressed through activation '+s.injurySuppressed.expiresAt]);
+ if(s.coverAlly)a.push(['shield-pulse','Cover: '+s.coverAlly+' until next start']);
+ if(s.lastLine)a.push(['open-field','Last Line: '+s.lastLine.join(', ')]);
+ if(s.braceThrough)a.push(['damping-ring','Brace: 10+ through turn '+s.braceThrough]);
  if(s.openGuard)a.push(['damping-ring','Open Guard: one intercept']);
  if(s.predictionRead)a.unshift(['chevron-light','Read: '+s.predictionRead.kind+' on '+s.predictionRead.targetId]);
  if(s.predictedBy)a.unshift(['chevron-drag','Predicted '+s.predictedBy.kind]);

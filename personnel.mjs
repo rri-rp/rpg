@@ -1,3 +1,4 @@
+import {held2Actions} from './held-2.mjs';
 import {held1Actions} from './held-1.mjs';
 import {held14Actions} from './held-14.mjs';
 import {held15Actions} from './held-15.mjs';
@@ -417,6 +418,7 @@ const baselinePersonnel=[
 // The opt-in lab-tested mechanics are now selectable only in the review game.
 const staged=Object.freeze({
  'held-1':{name:'Trial 01',role:'Damage',actions:held1Actions,issue:26},
+ 'held-2':{name:'Trial 02',role:'Tank',actions:held2Actions,issue:27},
  'held-5':{name:'Trial 05',role:'Damage',actions:held5Actions,issue:22},
  'held-6':{name:'Trial 06',role:'Support',actions:held6Actions,issue:25},
  'held-10':{name:'Trial 10',role:'Support',actions:held10Actions,issue:21},
