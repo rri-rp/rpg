@@ -122,3 +122,28 @@ export function gritFollowUp(state){
  return {rhythm:g?.status.rhythm??0,target:g?.status.rhythmTarget,redline:g?.status.redline??0,fatigue:!!g?.status.fatigue};
 }
 export function poseArt(pose){return !hasReviewArt?ROOT+'grit.webp':ROOT+'visual-refinement/grit'+(pose==='idle'?'':'-'+pose)+'.webp'}
+
+// Approach and projectile precede routing in the replay. Resolve each cue
+// independently so an interceptor KO cannot redirect later pellets.
+export function packetRecipient(events,index){
+ const cue=events[index];
+ let receiver=cue.targetId;
+ if(!['approach','projectile'].includes(cue.type))return receiver;
+ for(let j=index+1;j<events.length;j++){
+  const e=events[j];
+  if(['approach','projectile','return','action','turn','pass'].includes(e.type))break;
+  if(e.actorId===cue.actorId&&['routed-packet','impact','evaded'].includes(e.type))return e.targetId;
+  if(e.type==='siege-grid-block')return e.targetId;
+  if(e.type==='intercept'&&e.targetId===receiver)receiver=e.actorId;
+ }
+ return receiver;
+}
+
+// Reserve space on the attacker's side. If another body occupies the
+// contact lane, stay in formation and point the strike at the receiver.
+export function contactSlot(from,to,others){
+ const dir=Math.sign(from.x-to.x)||1;
+ const x=to.x+dir*((from.width+to.width)/2+1);
+ if(x<from.width/2||x>100-from.width/2||others.some(o=>Math.abs(o.x-x)<(from.width+o.width)/2))return null;
+ return {x,bottom:to.bottom-2};
+}

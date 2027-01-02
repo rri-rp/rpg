@@ -128,3 +128,7 @@
 
 #training-hero{min-height:44px;max-width:100%;width:100%;padding:10px;background:#17232d;color:#fff;border:1px solid #b36c3b;font:inherit}
 [data-screen="training"] .operations-layout{align-items:start}
+
+/* Allow the two-line campaign heading to grow at wide, short viewports. */
+[data-screen="levels"] .assignment-header{min-height:max-content}
+[data-screen="levels"] .assignment-header .eyebrow{display:block}

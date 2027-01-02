@@ -140,3 +140,6 @@ footer{min-height:0;height:auto;padding:0 1.5cqw 1cqh;display:grid;grid-template
 
 /* A non-targetable deployable must never intercept a legal actor tap. */
 #actors .drone.non-target{pointer-events:none;}
+.actor.receiving .sprite{filter:drop-shadow(0 0 5px #ffb466)}
+.actor.receiving .unit-info{outline:2px solid #ffb466;outline-offset:2px}
+.target-hp{display:block;text-align:center;color:#ffe4ac;font-variant-numeric:tabular-nums}
