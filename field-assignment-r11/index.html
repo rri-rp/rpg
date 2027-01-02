@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>OUTLIERS | Chapter One</title><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./shell.css"></head>
+<body>
+<main id="command" aria-label="OUTLIERS chapter command" data-current="home">
+  <section class="command-home" data-screen="home" aria-label="Title screen">
+    <div class="title-art" aria-hidden="true"><img id="title-lineup" alt=""></div>
+    <div class="title-glow" aria-hidden="true"></div>
+    <div class="title-copy">
+      <div class="title-eyebrow"><span class="signal-mark"></span> INSTITUTION / FIELD OPERATIONS</div>
+      <h1 class="title-wordmark">OUTLIERS</h1><p class="title-chapter">CHAPTER ONE <span>FIRST DAY</span></p>
+      <div class="title-actions" aria-label="Main menu">
+        <button id="continue-button" class="command-button primary"><span>Start campaign</span><span class="chevron" aria-hidden="true">›</span></button>
+        <button id="start-button" class="command-button secondary"><span>Personnel</span><span class="chevron" aria-hidden="true">›</span></button>
+        <button id="training-button" class="command-button secondary"><span>Training room</span><span class="chevron" aria-hidden="true">›</span></button>
+      </div>
+      <p class="build-tag">DEVELOPMENT REVIEW R11 <span>•</span> L01</p>
+    </div>
+  </section>
+  <div class="command-top" aria-label="Command navigation">
+    <button class="back-button" data-view="home" aria-label="Back to title screen"><span aria-hidden="true">‹</span> Title</button>
+    <div class="wordmark">OUTLIERS<span> / CHAPTER ONE</span></div>
+    <div class="top-actions"><button class="text-nav" data-view="hr">Personnel</button><button class="text-nav" data-view="levels">Campaign</button></div>
+  </div>
+  <section class="command-section personnel-section" data-screen="hr" hidden aria-label="Personnel allocation">
+    <div class="assignment-header"><div><span class="eyebrow" id="assignment-level">PERSONNEL / ROSTER</span><h1>Field Assignment</h1></div><div class="assignment-count"><span id="squad-count">3 / 3</span><span>PERSONNEL</span></div></div>
+    <div class="assignment-body">
+      <div class="lineup-stage" aria-label="Assigned personnel lineup">
+        <div class="stage-landmark" aria-hidden="true"><span>OUTLIERS</span><span>01</span></div>
+        <div id="selected-personnel" class="standing-lineup"></div>
+        <div class="stage-hint" id="selection-note" role="status">Tap a standing character to replace them</div>
+      </div>
+      <aside id="person-detail" class="character-inspector" aria-label="Selected character information"></aside>
+    </div>
+    <div class="personnel-dock">
+      <div class="dock-head"><div class="dock-heading"><strong>Personnel</strong><span id="personnel-totals"></span></div><div class="roster-filter"><input id="person-search" placeholder="Search" aria-label="Search personnel" autocomplete="off"><select id="person-filter" aria-label="Filter personnel"><option>Ready</option><option>All</option><option>Outliers</option><option>FMS</option><option>Held</option></select></div></div>
+      <div id="personnel-list" class="personnel-strip" aria-label="Candidate personnel"></div>
+      <div class="dock-deploy"><button id="deploy-button" class="command-button primary"><span id="deploy-label">Choose level</span><span class="chevron" aria-hidden="true">›</span></button></div>
+    </div>
+  </section>
+  <section class="command-section operations-section" data-screen="levels" hidden aria-label="Campaign level selection">
+    <div class="assignment-header"><div><span class="eyebrow">CHAPTER ONE / SELECT YOUR NEXT MISSION</span><h1>Campaign</h1></div><span id="level-count" class="eyebrow"></span></div>
+    <div class="operations-layout"><div class="campaign-board"><div class="campaign-legend"><span><i class="legend-ready"></i> Available</span><span><i class="legend-cleared"></i> Cleared</span><span><i class="legend-locked"></i> Locked</span></div><div id="level-list" aria-label="All 30 campaign levels"></div><p class="campaign-board-note">Advance sequentially as encounters are implemented.</p></div><article id="level-detail" class="operation-inspector" aria-live="polite"></article></div>
+  </section>
+  <section class="command-section operations-section" data-screen="training" hidden aria-label="Training setup">
+   <div class="assignment-header"><div><span class="eyebrow">PRACTICE / INDEPENDENT OF CAMPAIGN</span><h1>Training room</h1></div><span class="eyebrow">SOLO TEST</span></div>
+   <div class="operations-layout"><article class="operation-inspector"><span class="eyebrow">TRAINING FACILITY</span><h2>One-on-one drill</h2><p>One eligible fighter versus an existing Striker. Defeat the opponent, restart or change personnel without changing your campaign save.</p><p id="training-note" class="muted">Independent practice; no story clear, reward or unlock.</p></article><article class="operation-inspector"><label for="training-hero" class="eyebrow">SELECT FIGHTER</label><select id="training-hero" aria-label="Training fighter"></select><p class="muted">Opponent: Striker · Elimination</p><button id="training-start" class="command-button primary">Start practice</button></article></div>
+  </section>
+</main>
+<main id="app" aria-busy="true" hidden>
+  <section id="stage" aria-label="Training facility battlefield">
+    <div class="scenery" aria-hidden="true"></div>
+    <div id="actors"></div><div id="fx" aria-hidden="true"></div><aside id="end" hidden></aside>
+  </section>
+  <header><div id="turn" aria-live="polite"></div><div id="ribbon" aria-label="Turn order"></div><div class="header-controls"><button id="speed" aria-label="Animation speed">1×</button><button id="reset">Restart</button><button id="menu-back">Menu</button></div></header>
+  <aside id="candidate-preview" aria-label="Candidate target preview" hidden><strong id="candidate-preview-title"></strong><div id="candidate-preview-lines" aria-live="polite"></div><div class="preview-buttons"><button id="candidate-cancel">Cancel</button><button id="candidate-confirm">Confirm action</button></div></aside>
+  <footer><div id="caption"><strong id="actor-name"></strong><div id="detail" aria-live="polite"></div></div><div class="action-panel"><div id="grit-rhythm" hidden></div><div id="actions" aria-label="Actions"></div><div id="candidate-controls" aria-label="Candidate review controls"></div><div class="energy-row"><span id="energy-text"></span><div id="energy" aria-label="Energy"></div></div></div><div id="constructs" aria-label="Independent deployables"></div></footer>
+</main>
+<div id="loading" role="status" aria-label="Loading Level One"><img src="./assets/loading/loading-screen.svg" alt="OUTLIERS — Level One training facility"><div class="load-track"><i id="load-fill"></i></div><span id="load-text">Loading assets</span></div>
+<script type="module" src="./ui.mjs"></script>
+</body></html>

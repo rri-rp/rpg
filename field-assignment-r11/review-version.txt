@@ -1,0 +1,4 @@
+OUTLIERS development review R11
+source 47bd09ae6798931fd7515de80cf7ffd21c4b9a9d
+REV-27 / draft #85; 272/272 tests; all eight combat replays unchanged
+campaign: 30 visible tiles, only L01; independent Training Room lab available
