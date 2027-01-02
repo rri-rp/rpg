@@ -15,8 +15,8 @@ import {legalTargets,perform,enemyTurn,actionCost,rigForecast,legalSecondaryTarg
 import {initShell} from './shell.mjs';
 import {validateEncounter,createEncounterBattle} from './encounter.mjs';
 import {held5InjuryStage} from './held-5.mjs';
-import {candidateDisabledReason,candidatePlan} from './candidate-review.mjs';
-import {developmentCandidateArt,ROOT,ART,MARKS,HEIGHTS,FX,iconPath,fxPath,allAssets,sceneryPaths,unitArt,statusMarks,visualPosition,gritPose,poseArt,engagement,gritFollowUp} from './presentation.mjs';
+import {candidateDisabledReason,candidatePlan,basicRange} from './candidate-review.mjs';
+import {packetRecipient,contactSlot,developmentCandidateArt,ROOT,ART,MARKS,HEIGHTS,FX,iconPath,fxPath,allAssets,sceneryPaths,unitArt,statusMarks,visualPosition,gritPose,poseArt,engagement,gritFollowUp} from './presentation.mjs';
 const $=s=>document.querySelector(s),stage=$('#stage'),actors=$('#actors'),fx=$('#fx');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let state,selected=null,busy=false,epoch=0,speed=1,activeRun=null,resultAnnounced=false,primaryTarget=null,stagedTarget=null;
@@ -34,6 +34,7 @@ const stagedTurn=()=>state.candidateIds?.includes(state.activeId)===true;
 function actualAction(id){return unit(state.activeId)?.actions.find(a=>a.id===id)}
 function costLabel(a){const opts=legalTargets(state,a.id),costs=[...new Set(opts.map(id=>actionCost(state,a.id,id)))].sort((a,b)=>a-b),v=costs[0]??actionCost(state,a.id);return costs.length>1?v+'–'+costs.at(-1):v===0?'0':v}
 function describe(a){
+ if(['impulse','pulse'].includes(a.id))return 'Target HP after this action only';
  const grit={combination:'Build Rhythm with hits; at 3 against this opponent, Combination becomes Uppercut.',square:'Redirect the target’s next direct offense to Grit.',clinch:'Restrain the target through its next activation; stay engaged.',pursuit:'Close in and commit to this opponent through Grit’s next activation. Build 2 Rhythm on hit.',overthrow:'Release engagement and delay the opponent’s action. Lower cost while holding them.',redline:'Discount powers for 3 activations, then fatigue.'};
  return grit[a.id]||a.description;
 }
@@ -76,6 +77,10 @@ function makeActor(u,targets){
 
  if(state.activeId===u.id||targets.includes(u.id))b.append(img(ROOT+'ui/'+(targets.includes(u.id)?'target-ring':'active-ring')+'.svg','ground-ring'));
  if(state.activeId===u.id||targets.includes(u.id)||u.id.startsWith('held-'))b.append(n('span','unit-name',u.name));
+ if(targets.includes(u.id)&&['impulse','pulse'].includes(selected)){
+  const hpText=basicRange(state,selected,u.id);
+  if(hpText)b.querySelector('.unit-name').append(n('span','target-hp',hpText));
+ }
  const persistent=n('span','persist');
  if(u.status.predictedBy)b.append(n('span','engagement-label','READ · '+u.status.predictedBy.kind.toUpperCase()));
  if(u.status.protection)persistent.append(img(fxPath('damping-ring'),'persist-ring'));
@@ -268,15 +273,29 @@ async function play(events,before,run){
   else {cue(actor,'REDLINE · 3 TURNS');await burst('grit-redline',actor,134,420)}
  }else if(['brace','reinforce','intercept'].includes(action))await cast(action==='brace'?'damping-ring':'shield-pulse');
  let moved=null;
- for(const event of events){
-  if(!alive())return;const e=event,id=e.targetId;
+ for(const [index,e] of events.entries()){
+  if(!alive())return;
+  const id=packetRecipient(events,index);
   if(e.type==='approach'){
    const el=unitNode(e.actorId),a=anchor(e.actorId,'feet'),b=anchor(id,'feet');
    if(el){
     const tgt=unitNode(id),tpos=tgt?.classList.contains('actor')?actorPos(tgt):{x:b.x/stage.clientWidth*100,bottom:(1-b.y/stage.clientHeight)*100};
     const direction=tpos.x>actorPos(el).x?1:-1;
     const gap=id==='bulwark'?12:e.actorId==='grit'?9.3:7.5;
-    const pos={x:tpos.x-gap*direction,bottom:tpos.bottom-2};
+    let pos={x:tpos.x-gap*direction,bottom:tpos.bottom-2};
+    if(el.classList.contains('enemy')&&tgt?.classList.contains('actor')){
+     const slot=node=>({...actorPos(node),width:100*node.offsetWidth/stage.clientWidth});
+     const others=[...actors.querySelectorAll('.actor:not(.down)')].filter(node=>node!==el&&node!==tgt);
+     pos=contactSlot(slot(el),slot(tgt),others.map(slot));
+     cap(unit(actor).name+' · '+unit(actor).actions.find(a=>a.id===action)?.name+' → '+unit(id).name);
+     tgt.classList.add('receiving');
+     if(!pos){
+      // A packed lane has no safe landing spot. Show the attack path instead.
+      actMotion(el.querySelector('.sprite'),[{translate:'0 0'},{translate:direction*8+'px 0'},{translate:'0 0'}],230);
+      await travel('speed-lines',e.actorId,id,240);
+      continue;
+     }
+    }
     if(e.actorId==='grit')setPose(el,'stance');
     if(action==='rush'||action==='pursuit'){const streak=sprite('speed-lines',a,Math.max(60,stage.clientHeight*.18));if(!reduce.matches)streak.animate([{left:a.x+'px',opacity:.9},{left:b.x+'px',opacity:0}],{duration:230/speed,fill:'forwards'});setTimeout(()=>streak.remove(),235/speed)}
     await moveActor(el,pos,action==='pursuit'?160:240);moved=el;
@@ -327,7 +346,9 @@ async function play(events,before,run){
   else if(e.type==='intercept'){await burst('shield-pulse',id,100,200)}
   else if(e.type==='deploy'){await burst('deploy-ring',e.assignedTo??id,94,220);if(!alive())return;const d=unit(id);if(d&&!unitNode(id))actors.append(droneNode(d,state.deployables.indexOf(d),[]))}
   else if(e.type==='retire'){const el=unitNode(id);if(el?.classList.contains('drone'))el.remove()}
-  else if(e.type==='return'&&moved){
+  else if(e.type==='return'){
+   actors.querySelectorAll('.receiving').forEach(node=>node.classList.remove('receiving'));
+   if(!moved)continue;
    if(actor==='grit')setPose(moved,gritPose(state));
    await moveActor(moved,position(state,actor),220);moved=null;
   }
